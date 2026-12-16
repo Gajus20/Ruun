@@ -1,0 +1,235 @@
+================================================================================
+                                 RUUN REGELWERK
+================================================================================
+
+1. CHARAKTERERSTELLUNG & ATTRIBUTE
+--------------------------------------------------------------------------------
+Jeder Spieler wählt einen Namen und ein Volk.
+
+ATTRIBUTE & STARTWERTE
+----------------------
+Das System nutzt 8 Grundeigenschaften und 2 Kampfeigenschaften.
+- Alle Attribute starten auf dem Basiswert 8.
+- Jeder Spieler hat 40 Punkte zur freien Verteilung.
+- Auf Stufe 1 beträgt das Maximum für jeden Wert 15.
+
+• Grundeigenschaften:
+  - MU (Mut)               - FF (Fingerfertigkeit)
+  - KL (Klugheit)          - GE (Gewandtheit)
+  - IN (Intuition)         - KO (Konstitution)
+  - CH (Charisma)          - KK (Körperkraft)
+
+• Kampfeigenschaften:
+  - KG (Kampfgeschick)     - ZG (Zaubergeschick)
+
+ABGELEITETE WERTE (immer abgerundet)
+-----------------------------------
+- Lebenspunkte (LP):          15 + KO
+- Manapunkte (MP):            10 + KL
+- Initiative-Basiswert:       10 + GE
+- Parade-Wert:                (GE + IN) / 2
+
+- Trefferwurf Nahkampf (TN):  (KG + KK) / 2
+- Trefferwurf Fernkampf (TF): (KG + GE) / 2
+
+- Nahkampf-Schadensbonus:     (KK - 10) / 2
+- Fernkampf-Schadensbonus:    (GE - 10) / 2
+
+KRITISCHE TREFFER & RESISTENZEN
+-------------------------------
+- Kritische Treffer (Natürliche 1): Verdoppelt die Schadenswürfel (nicht die Boni).
+- Resistenzen: Halbiert den erlittenen Schaden (aufgerundet). 
+  Resistenzen beziehen sich ausschließlich auf die 8 Elemente (Wasser, Erde, 
+  Feuer, Luft, Eisen, Natur, Licht, Sturm). Andere Resistenzen sind nicht möglich.
+
+
+2. DIE VÖLKER
+--------------------------------------------------------------------------------
+1. MENSCH
+   - Passiv (Anpassungsfähig): Sämtlicher erlittene Elementarschaden ist um 1 reduziert.
+   - Aktiv (Beharrlich - 1x/Lange Rast): Wiederhole 1 gescheiterten Angriffs- oder Paradewurf.
+
+2. ELF
+   - Passiv (Leichtfüßig): Kann nicht das Ziel von Gelegenheitsangriffen werden.
+   - Aktiv (Finte - 1x/Lange Rast): Nach einem Fehlschuss/Fehl-Angriff eines Gegners 
+     darf der Elf sofort kontern. Trifft dieser Angriff, ist er automatisch kritisch.
+
+3. ZWERG
+   - Passiv (Standhaft): Erhält dauerhaft -1 Schaden auf jeden erlittenen Treffer.
+   - Aktiv (Stur - 1x/Lange Rast): Annulliert und verhindert alle negativen Statuseffekte.
+
+4. HALBLING
+   - Passiv (Schwer zu fassen): Gegner erleiden -2 auf Treffen, wenn der Halbling neben 
+     einem Verbündeten steht.
+   - Aktiv (Glückspilz - 1x/Lange Rast): Annulliert 1 erlittenen tödlichen oder kritischen Treffer.
+
+5. ORK
+   - Passiv (Starke Natur): Fügt bei jedem erfolgreichen Angriff +1 Zusatzschaden zu.
+   - Aktiv (Mächtiger Angriff - 1x/Lange Rast): Fügt bei einem Treffer Boni hinzu 
+     (Nahkampf: +KG/2 | Fernkampf: +GE/2 | Magie: +ZG/2).
+
+6. TIEFLING
+   - Passiv (Feueraura): Feuerresistenz. Gegner erleiden 1 Feuerschaden, wenn sie den 
+     Tiefling im Nahkampf treffen.
+   - Aktiv (Vergeltungsfeuer - 1x/Lange Rast): Wenn getroffen, füge dem Angreifer als 
+     Reaktion 2D6 Feuerschaden zu.
+
+7. DRAGONER
+   - Passiv (Drachenschuppen): Erhält +1 auf den Paradewurf.
+   - Aktiv (Drachenblut - 1x/Lange Rast): Erhalte temporär +10 LP und +10 MP 
+     (+1 LP und +1 MP pro Charakter-Level).
+
+
+3. AUSRÜSTUNG
+--------------------------------------------------------------------------------
+RÜSTUNGEN
+---------
+- Leicht:  +3 Initiative, +3 Paradewert (Nur leihtes Schild erlaubt)
+- Mittel:  +1 Initiative, +1 Paradewert, -1 Schaden erleiden
+- Schwer:  -2 Initiative, -3 Schaden erleiden (Voraussetzung: KK > 12 und KO > 12)
+- Leichtes  Schild:  +1 Paradewert
+- Mittleres Schild:  +2 Paradewert
+- Schweres  Schild:  +3 Paradewert (Voraussetzung: KK > 12 und KO > 12)
+
+WAFFEN
+------
+- Leicht:  +1 auf TN, 1D3+3 Schaden | Kritisch bei 1 & 2 (unmodifiziert)
+- Mittel:  1D6+4 Schaden
+- Schwer:  -1 auf TN, 2D6+3 Schaden | Zweihändig geführt
+
+FERNKAMPF
+---------
+- Reichweite: 100 Meter.
+- Schießen im eigenen Nahkampf: -4 auf TN/TF.
+- Schießen in einen fremden Nahkampf: -2 auf TN/TF.
+
+
+4. PROBEN, BEWEGUNG & ZUSTÄNDE
+--------------------------------------------------------------------------------
+PROBEN-MECHANIK (W20 Roll-Under)
+--------------------------------
+- Proben: Gewürfelt wird mit einem W20. Man muss UNTER oder GLEICH dem Eigenschaftswert würfeln.
+  * Beispiel: Mut 12, Wurf 10 -> Bestanden.
+- Kritischer Erfolg: Eine natürliche 1 ist das bestmögliche Ergebnis.
+- Mehrfachproben: Bei 3 Würfeln werden mindestens zwei 1en für einen kritischen Erfolg benötigt.
+- Spielleiter-Hinweis: Der DM entscheidet, ob 1 Probe reicht oder Ketten-Proben nötig sind.
+
+BEWEGUNG
+--------
+- Kostet KEINE Aktion (kann vor oder nach Aktionen genutzt werden).
+- Bewegungsreichweite: 10 Meter pro Runde.
+- Nahkampfreichweite: 1 Meter.
+- Man kann 1 Aktion nutzen für doppelte Bewegung.
+
+SCHMERZSTUFEN
+-------------
+- 1 Schmerzstufe pro 1/3 verlorene Lebenspunkte.
+- Effekt: Jede Schmerzstufe addiert +1 auf den eigenen W20-Würfelwurf (erschwert Proben).
+
+SCHICKSALSWURF & TOD
+--------------------
+- Tödlicher Treffer: LP sinken auf 0.
+  * Normale Gegner sterben sofort.
+  * Spieler und Bosse legen einen Schicksalswurf ab:
+    - 1. Schicksalswurf: Bestanden bei < 15 (überlebt mit 1 LP)
+    - 2. Schicksalswurf: Bestanden bei < 10 (überlebt mit 1 LP)
+    - 3. Schicksalswurf: Bestanden bei < 5  (überlebt mit 1 LP)
+    - 4. Tödlicher Treffer: Kein Schicksalswurf mehr erlaubt (Endgültiger Tod).
+- Schicksalswürfe setzen sich nicht zurück! Außer durch Schicksalskristalle.
+- Optional: Bei 0 LP wird zusätzlich auf eine "Schlimme-Dinge-Tabelle" gewürfelt.
+
+RASTEN
+------
+- Kurze Rast (min. 15 Min.): Regeneriert (KO / 2) LP und (KL / 2) MP. Max. 3x pro Tag nutzbar.
+- Lange Rast (min. 1 Std.):  Regeneriert KO LP und KL MP. Max. 1x pro Tag nutzbar.
+- Nachtruhe (min. 6 Std.): Regeneriert alle LP und MP
+
+
+5. KAMPFSYSTEM
+--------------------------------------------------------------------------------
+AKTIONSEINHEITEN
+----------------
+Jede Kreatur hat pro Kampfrunde:
+- 2 Aktionen
+- 1 Reaktion
+- Aktionen sind:
+  Angreifen mit Waffen und Zaubern. Alles andere entscheidet der DM und die "Rule of Cool"
+- Reaktionen sind:
+  Gelegenheitsangriffe, Parieren und Zauber die als Reaktion gezaubert werden können.
+  Alles andere entscheidet der DM und die "Rule of Cool"
+
+ANGRIFF & PARADE
+----------------
+- Nahkampf & Fernkampf nutzen den jeweiligen ausgerechneten Trefferwert (KG+KK)/2 bzw. (KG+GE)/2.
+- Parade: Wird man getroffen, kann man versuchen zu parieren (W20 <= Parade-Wert).
+  * Parieren verbraucht die REAKTION der Runde.
+  * Nur Spieler, Elitegegner und Bosse dürfen parieren.
+- Fernkampf/Zauber im eigenen Nahkampf: Der Trefferwert (KG oder ZG) wird halbiert.
+- Gelegenheitsangriffe können mit der Waffe oder einem Nahkampfzauber ausgeführt werden,
+  wenn der Gegner die eigene Nahkampfreichweite verläst
+- Wenn man mit zwei Waffen kämpft kann man mit einer Aktion zwei Angriffe ausführen.
+  Der zweite Angriff ist um 2 erschwert und hat keine Schadensboni.
+
+
+6. MAGIESYSTEM (BAUKASTEN)
+--------------------------------------------------------------------------------
+GRUNDREGELN
+-----------
+- Gegnerische Zauber nutzen Zaubergeschick (ZG) als Trefferwurf.
+- Zauber auf Verbündete treffen automatisch.
+- Zauberspeicher: Jeder Spieler kann bis zu 6 Zauber vorbereiten (ab Stufe 7: 12 Zauber).
+- Manakristalle haben nur eine bestimmte Anzahl an zaubern die sie wirken können.
+  Großer-Kristall = 12 Zauber, Mitlerer-Kristall = 6 Zauber, Kleiner-Kristall = 3 Zauber
+- Es sind keine Zauber erlaubt, die eine Aktion oder Reaktion hinzufügen oder abziehen.
+
+
+ZAUBER-BAUKASTEN (Stelle Zauber aus 4 Bausteinen zusammen):
+
+1. Element wählen:
+   - Wasser, Erde, Feuer, Luft  -> 1 Mana
+   - Eisen, Natur, Licht, Sturm  -> 2 Mana
+
+2. Typus wählen:
+   - Buff / Debuff: 0 Mana (Dauer: 2 Runden. Modifiziert einen Wert (wird durch die Eigenschaft gewählt) um max. ±2. Mit DM abzusprechen.)
+   - Heilung:       2 Mana
+     * Standard-Elemente: 1D6 Heilung
+     * Starke Elemente:   1D6+2 Heilung
+   - Schaden:       2 Mana
+     * Standard-Elemente: 2D6 Schaden
+     * Starke Elemente:   1D6+4 Schaden
+
+3. Reichweite wählen:
+   - Berührung / Nahkampf: 0 Mana
+   - Fernkampf:            2 Mana je 50 Meter Reichweite
+   - Fläche:               2 Mana je 2 Meter Radius (maximal 4 Meter Radius)
+   - Übersprung:           1 Mana für je 2 Ziele (maximal 4 Ziele)
+                           Reichweite des Übersprunges beträgt 2 Meter
+                           -1 auf Treffen pro nächstes Ziel
+                           (nur wenn das Ziel davor getroffen wurde)
+
+4. Eigenschaften hinzufügen (max. 3 Eigenschaften):
+   - 1. Eigenschaft:  +2 Mana
+   - 2. Eigenschaft:  +4 Mana
+   - 3. Eigenschaft:  +6 Mana
+   (Beispiele: Extra-Schadenswürfel etc. Muss vom DM genehmigt werden!)
+
+
+7. STUFENAUFSTIEG (LEVEL UP)
+--------------------------------------------------------------------------------
+Bei jedem Stufenaufstieg (Level 2 bis 10) erhält der Spieler:
+- +2 Lebenspunkte
+- +1 Manapunkt
+- +2 Eigenschaftspunkte (jedes Attribut darf pro Level-Up nur max. +1 erhöht werden).
+
+ZUSATZBONUS WÄHLEN (1 Option wählen):
+- +2 Initiative
+- +1 Zauberschaden
+- +1 Nicht-Zauberschaden
+- +2 Lebenspunkte UND +2 Manapunkte
+
+MEILENSTEINE
+------------
+- Ab Stufe 4:  Die aktive Volksfähigkeit darf 2x pro lange Rast genutzt werden.
+- Ab Stufe 7:  Der Zauberspeicher erweitert sich von 6 auf 12 vorbereitete Zauber.
+- Auf Stufe 10: Das Maximum für EINE Eigenschaft steigt auf 22. Diese Eigenschaft 
+               darf bei diesem Level-Up sofort um +2 erhöht werden.

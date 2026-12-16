@@ -1,5 +1,5 @@
 ================================================================================
-                                 RUUN REGELWERK
+                                 RUUN REGELWERK test
 ================================================================================
 
 1. CHARAKTERERSTELLUNG & ATTRIBUTE
@@ -39,7 +39,7 @@ KRITISCHE TREFFER & RESISTENZEN
 -------------------------------
 - Kritische Treffer (Natürliche 1): Verdoppelt die Schadenswürfel (nicht die Boni).
 - Resistenzen: Halbiert den erlittenen Schaden (aufgerundet). 
-  Resistenzen beziehen sich ausschließlich auf die 8 Elemente (Wasser, Erde, 
+  Resistenzen beziehen sich ausschließlich autill123987-uxf die 8 Elemente (Wasser, Erde,
   Feuer, Luft, Eisen, Natur, Licht, Sturm). Andere Resistenzen sind nicht möglich.
 
 

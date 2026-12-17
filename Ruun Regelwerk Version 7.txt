@@ -84,9 +84,9 @@ KRITISCHE TREFFER & RESISTENZEN
 --------------------------------------------------------------------------------
 RÜSTUNGEN
 ---------
-- Leicht:  +3 Initiative, +3 Paradewert (Nur leihtes Schild erlaubt)
-- Mittel:  +1 Initiative, +1 Paradewert, -1 Schaden erleiden
-- Schwer:  -2 Initiative, -3 Schaden erleiden (Voraussetzung: KK > 12 und KO > 12)
+- Leicht:   +3 Initiative, +3 Paradewert (Nur leihtes Schild erlaubt)
+- Mittel:   +1 Initiative, +1 Paradewert, -1 Schaden erleiden
+- Schwer:   -2 Initiative, -3 Schaden erleiden (Voraussetzung: KK > 12 und KO > 12)
 - Leichtes  Schild:  +1 Paradewert
 - Mittleres Schild:  +2 Paradewert
 - Schweres  Schild:  +3 Paradewert (Voraussetzung: KK > 12 und KO > 12)
@@ -100,8 +100,8 @@ WAFFEN
 FERNKAMPF
 ---------
 - Reichweite: 100 Meter.
-- Schießen im eigenen Nahkampf: -4 auf TN/TF.
-- Schießen in einen fremden Nahkampf: -2 auf TN/TF.
+- Schießen im eigenen Nahkampf: -4 auf TN/TF/ZG.
+- Schießen in einen fremden Nahkampf: -2 auf TN/TF/ZG.
 
 
 4. PROBEN, BEWEGUNG & ZUSTÄNDE
@@ -164,7 +164,6 @@ ANGRIFF & PARADE
 - Parade: Wird man getroffen, kann man versuchen zu parieren (W20 <= Parade-Wert).
   * Parieren verbraucht die REAKTION der Runde.
   * Nur Spieler, Elitegegner und Bosse dürfen parieren.
-- Fernkampf/Zauber im eigenen Nahkampf: Der Trefferwert (KG oder ZG) wird halbiert.
 - Gelegenheitsangriffe können mit der Waffe oder einem Nahkampfzauber ausgeführt werden,
   wenn der Gegner die eigene Nahkampfreichweite verläst
 - Wenn man mit zwei Waffen kämpft kann man mit einer Aktion zwei Angriffe ausführen.
@@ -192,11 +191,11 @@ ZAUBER-BAUKASTEN (Stelle Zauber aus 4 Bausteinen zusammen):
 2. Typus wählen:
    - Buff / Debuff: 0 Mana (Dauer: 2 Runden. Modifiziert einen Wert (wird durch die Eigenschaft gewählt) um max. ±2. Mit DM abzusprechen.)
    - Heilung:       2 Mana
-     * Standard-Elemente: 1D6 Heilung
-     * Starke Elemente:   1D6+2 Heilung
+     * Standard-Elemente:  1D6 Heilung
+     * Starke Elemente:    1D6+2 Heilung
    - Schaden:       2 Mana
-     * Standard-Elemente: 2D6 Schaden
-     * Starke Elemente:   1D6+4 Schaden
+     * Standard-Elemente:  2D6 Schaden
+     * Starke Elemente:    1D6+4 Schaden
 
 3. Reichweite wählen:
    - Berührung / Nahkampf: 0 Mana
@@ -229,7 +228,7 @@ ZUSATZBONUS WÄHLEN (1 Option wählen):
 
 MEILENSTEINE
 ------------
-- Ab Stufe 4:  Die aktive Volksfähigkeit darf 2x pro lange Rast genutzt werden.
-- Ab Stufe 7:  Der Zauberspeicher erweitert sich von 6 auf 12 vorbereitete Zauber.
+- Ab Stufe 4:   Die aktive Volksfähigkeit darf 2x pro lange Rast genutzt werden.
+- Ab Stufe 7:   Der Zauberspeicher erweitert sich von 6 auf 12 vorbereitete Zauber.
 - Auf Stufe 10: Das Maximum für EINE Eigenschaft steigt auf 22. Diese Eigenschaft 
-               darf bei diesem Level-Up sofort um +2 erhöht werden.
+                darf bei diesem Level-Up sofort um +2 erhöht werden.

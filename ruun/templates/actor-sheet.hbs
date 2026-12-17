@@ -1,0 +1,323 @@
+<div class="ruun-wrap {{painClass}}{{#if isNpc}} is-npc{{/if}}">
+
+  <header class="rs-header">
+    <img class="rs-portrait" src="{{actor.img}}" alt="" data-action="ruunEditImage" title="{{localize 'RUUN.Sheet.changeImage'}}">
+    <div class="rs-main">
+      <input class="rs-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'RUUN.Sheet.name'}}">
+      <div class="rs-meta">
+        <label>{{localize "RUUN.Sheet.volk"}}
+          <select name="system.volk">{{ruunOptions volkOptions system.volk}}</select>
+        </label>
+        {{#if showNpcType}}
+        <label>{{localize "RUUN.Sheet.npcType"}}
+          <select name="system.npcType">{{ruunOptions npcTypeOptions system.npcType}}</select>
+        </label>
+        {{else}}
+        <label>{{localize "RUUN.Sheet.level"}}
+          <input type="number" name="system.level" value="{{system.level}}" min="1" max="10">
+        </label>
+        <button type="button" data-action="levelUp"><i class="fa-solid fa-arrow-up"></i> {{localize "RUUN.Sheet.levelUp"}}</button>
+        {{/if}}
+        <span class="rs-move">{{localize "RUUN.Sheet.movement"}}</span>
+      </div>
+
+      <div class="rs-vitals">
+        <div class="vital lp">
+          <div class="bar"><span style="width: {{lpPct}}%"></span></div>
+          <label>{{localize "RUUN.Sheet.lp"}}
+            <input type="number" name="system.lp.value" value="{{system.lp.value}}" min="0">
+            <span>/ {{system.lp.max}}</span>
+            <span class="temp-label" title="{{localize 'RUUN.Sheet.temp'}}">+<input type="number" name="system.lp.temp" value="{{system.lp.temp}}" min="0"></span>
+          </label>
+        </div>
+        <div class="vital mp">
+          <div class="bar"><span style="width: {{mpPct}}%"></span></div>
+          <label>{{localize "RUUN.Sheet.mp"}}
+            <input type="number" name="system.mp.value" value="{{system.mp.value}}" min="0">
+            <span>/ {{system.mp.max}}</span>
+            <span class="temp-label" title="{{localize 'RUUN.Sheet.temp'}}">+<input type="number" name="system.mp.temp" value="{{system.mp.temp}}" min="0"></span>
+          </label>
+        </div>
+        <div class="vital pain-box" title="{{localize 'RUUN.Sheet.painHint'}}">
+          <span class="pain-label">{{painLabel}}</span>
+        </div>
+      </div>
+
+      <div class="rs-economy">
+        <span class="eco-label">{{localize "RUUN.Sheet.actions"}}</span>
+        {{#each actionPips}}<span class="pip action{{#if this.full}} full{{/if}}" data-action="togglePip" data-kind="actions" data-index="{{this.index}}"></span>{{/each}}
+        <span class="eco-label">{{localize "RUUN.Sheet.reactions"}}</span>
+        {{#each reactionPips}}<span class="pip reaction{{#if this.full}} full{{/if}}" data-action="togglePip" data-kind="reactions" data-index="{{this.index}}"></span>{{/each}}
+      </div>
+    </div>
+  </header>
+
+  <nav class="rs-tabs">
+    {{#each tabs}}
+    <button type="button" class="{{#if this.active}}active{{/if}}" data-action="setTab" data-tab="{{this.key}}">{{this.label}}</button>
+    {{/each}}
+  </nav>
+
+  <div class="rs-body">
+
+    {{!-- ============ ÜBERSICHT ============ --}}
+    {{#if tab.overview}}
+    <section>
+      <h2>{{localize "RUUN.Sheet.attributes"}}
+        {{#unless isNpc}}<span class="points{{#if pointsOver}} over{{/if}}" title="{{localize 'RUUN.Sheet.pointsHint'}}">{{localize "RUUN.Sheet.points"}} {{d.pointsSpent}} / {{d.pointsBudget}}</span>{{/unless}}
+      </h2>
+      <div class="attr-grid">
+        {{#each attrs}}
+        <div class="attr{{#if this.over}} over{{/if}}{{#if this.combat}} combat{{/if}}">
+          <button type="button" class="attr-name" data-action="rollAttribute" data-attr="{{this.key}}" title="{{localize 'RUUN.Sheet.rollCheck'}}">{{this.label}}<small>{{this.short}}</small></button>
+          <input type="number" name="system.attributes.{{this.key}}.value" value="{{this.value}}" min="1" max="40">
+          {{#if this.buffed}}<span class="eff" title="{{localize 'RUUN.Sheet.effective'}}">{{this.eff}}</span>{{/if}}
+        </div>
+        {{/each}}
+      </div>
+      <button type="button" class="wide" data-action="rollMulti"><i class="fa-solid fa-dice-d20"></i> {{localize "RUUN.Sheet.multiCheck"}}</button>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Sheet.derived"}}</h2>
+      <div class="derived-grid">
+        {{#each derivedRows}}
+        <div class="stat" title="{{this.hint}}"><span class="v">{{this.value}}</span><span class="l">{{this.label}}</span></div>
+        {{/each}}
+        <div class="stat" title="{{localize 'RUUN.Sheet.reductionHint'}}"><span class="v">{{d.armorReduction}}</span><span class="l">{{localize "RUUN.Sheet.reduction"}}</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Sheet.volkAbilities"}}</h2>
+      <div class="volk-box">
+        <p><strong>{{volkPassiveTitle}}</strong> {{volkPassive}}</p>
+        <p class="active-ability">
+          <strong>{{volkActiveTitle}}</strong> {{volkActive}}
+        </p>
+        <div class="ability-row">
+          <span class="ability-pips">{{#each abilityPips}}<i class="pip{{#unless this.used}} full{{/unless}}"></i>{{/each}}</span>
+          <button type="button" data-action="useAbility"><i class="fa-solid fa-bolt"></i> {{localize "RUUN.Sheet.useAbility"}}</button>
+          {{#if isHalbling}}
+          <label class="inline"><input type="checkbox" name="system.besideAlly"{{#if system.besideAlly}} checked{{/if}}> {{localize "RUUN.Sheet.besideAlly"}}</label>
+          {{/if}}
+        </div>
+      </div>
+      <h3>{{localize "RUUN.Sheet.resistances"}}</h3>
+      <div class="chips">
+        {{#each elementChips}}
+        <button type="button" class="chip{{#if this.active}} on{{/if}}{{#if this.locked}} locked{{/if}}" data-action="toggleResist" data-element="{{this.key}}"{{#if this.locked}} disabled{{/if}}>{{this.label}}</button>
+        {{/each}}
+      </div>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Sheet.fateAndRest"}}</h2>
+      <div class="two-col">
+        <div>
+          <h3>{{localize "RUUN.Sheet.fate"}}</h3>
+          <div class="fate-row">
+            {{#each fatePips}}
+            <button type="button" class="fate{{#if this.used}} used{{/if}}" data-action="toggleFate" data-index="{{this.index}}" title="{{localize 'RUUN.Sheet.fateHint'}}">&lt;&nbsp;{{this.thr}}</button>
+            {{/each}}
+          </div>
+          {{#if fateDead}}<p class="fate-dead">{{localize "RUUN.Sheet.fateDead"}}</p>{{/if}}
+          <button type="button" data-action="resetFate"><i class="fa-solid fa-gem"></i> {{localize "RUUN.Sheet.fateCrystal"}}</button>
+        </div>
+        <div>
+          <h3>{{localize "RUUN.Sheet.rests"}}</h3>
+          <div class="rest-row">
+            <button type="button" data-action="rest" data-kind="short">{{localize "RUUN.Rest.short"}} <small>{{restInfo.short}}</small></button>
+            <button type="button" data-action="rest" data-kind="long">{{localize "RUUN.Rest.long"}} <small>{{restInfo.long}}</small></button>
+            <button type="button" data-action="rest" data-kind="night">{{localize "RUUN.Rest.night"}}</button>
+          </div>
+          {{#if isGM}}
+          <div class="rest-row gm">
+            <button type="button" data-action="fullRestore">{{localize "RUUN.Sheet.fullRestore"}}</button>
+            <button type="button" data-action="newDay">{{localize "RUUN.Sheet.newDay"}}</button>
+          </div>
+          {{/if}}
+        </div>
+      </div>
+    </section>
+
+    {{#if buffs.length}}
+    <section>
+      <h2>{{localize "RUUN.Sheet.buffs"}}</h2>
+      <ul class="buff-list">
+        {{#each buffs}}
+        <li class="{{#if this.neg}}neg{{/if}}">
+          <span>{{this.label}}: {{this.attrLabel}} {{this.valueLabel}}</span>
+          <small>{{this.remaining}} {{localize "RUUN.Sheet.rounds"}}</small>
+          <button type="button" class="icon" data-action="removeBuff" data-id="{{this.id}}"><i class="fa-solid fa-xmark"></i></button>
+        </li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/if}}
+
+    <details class="adv">
+      <summary>{{localize "RUUN.Sheet.advanced"}}</summary>
+      <div class="adv-grid">
+        <label>{{localize "RUUN.Sheet.bonusInitiative"}} <input type="number" name="system.bonus.initiative" value="{{system.bonus.initiative}}"></label>
+        <label>{{localize "RUUN.Sheet.bonusSpell"}} <input type="number" name="system.bonus.spellDamage" value="{{system.bonus.spellDamage}}"></label>
+        <label>{{localize "RUUN.Sheet.bonusPhys"}} <input type="number" name="system.bonus.physDamage" value="{{system.bonus.physDamage}}"></label>
+        <label>{{localize "RUUN.Sheet.bonusLp"}} <input type="number" name="system.bonus.lp" value="{{system.bonus.lp}}"></label>
+        <label>{{localize "RUUN.Sheet.bonusMp"}} <input type="number" name="system.bonus.mp" value="{{system.bonus.mp}}"></label>
+        <label>{{localize "RUUN.Sheet.modParade"}} <input type="number" name="system.mods.parade" value="{{system.mods.parade}}"></label>
+        <label>{{localize "RUUN.Sheet.modTn"}} <input type="number" name="system.mods.tn" value="{{system.mods.tn}}"></label>
+        <label>{{localize "RUUN.Sheet.modTf"}} <input type="number" name="system.mods.tf" value="{{system.mods.tf}}"></label>
+        <label>{{localize "RUUN.Sheet.modInitiative"}} <input type="number" name="system.mods.initiative" value="{{system.mods.initiative}}"></label>
+        {{#if isNpc}}
+        <label>{{localize "RUUN.Sheet.overrideLp"}} <input type="number" name="system.overrides.lp" value="{{system.overrides.lp}}" min="0"></label>
+        <label>{{localize "RUUN.Sheet.overrideMp"}} <input type="number" name="system.overrides.mp" value="{{system.overrides.mp}}" min="0"></label>
+        {{/if}}
+      </div>
+    </details>
+    {{/if}}
+
+    {{!-- ============ KAMPF ============ --}}
+    {{#if tab.combat}}
+    <section>
+      <h2>{{localize "RUUN.Combat.quick"}}</h2>
+      <div class="quick-row">
+        <button type="button" data-action="rollInitiative"><i class="fa-solid fa-flag-checkered"></i> {{localize "RUUN.Combat.initiative"}} <small>{{d.initiative}}</small></button>
+        <button type="button" data-action="parry"><i class="fa-solid fa-shield-halved"></i> {{localize "RUUN.Combat.parry"}} <small>{{d.parade}}</small></button>
+        <button type="button" data-action="sprint"><i class="fa-solid fa-person-running"></i> {{localize "RUUN.Combat.sprint"}}</button>
+        <button type="button" data-action="takeDamage"><i class="fa-solid fa-heart-crack"></i> {{localize "RUUN.Combat.takeDamage"}}</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Combat.weapons"}} <button type="button" class="icon" data-action="createItem" data-type="weapon" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></h2>
+      <ul class="item-list">
+        {{#each weapons}}
+        <li class="item-row" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="">
+          <span class="item-name" data-action="editItem">{{this.name}}<small>{{this.meta}}</small></span>
+          <button type="button" class="primary" data-action="attack" title="{{localize 'RUUN.Combat.attack'}}"><i class="fa-solid fa-khanda"></i> {{localize "RUUN.Combat.attack"}}</button>
+          <button type="button" class="icon" data-action="createMacro" title="{{localize 'RUUN.Sheet.createHotbarMacro'}}"><i class="fa-solid fa-square-plus"></i></button>
+          <button type="button" class="icon toggle{{#if this.equipped}} on{{/if}}" data-action="toggleEquip" title="{{localize 'RUUN.Item.equipped'}}"><i class="fa-solid fa-hand-fist"></i></button>
+          <button type="button" class="icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{else}}<li class="empty">{{localize "RUUN.Sheet.empty"}}</li>
+        {{/each}}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Combat.armor"}} <button type="button" class="icon" data-action="createItem" data-type="armor" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></h2>
+      <ul class="item-list">
+        {{#each armors}}
+        <li class="item-row" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="">
+          <span class="item-name" data-action="editItem">{{this.name}}<small>{{this.meta}}</small></span>
+          <button type="button" class="icon toggle{{#if this.equipped}} on{{/if}}" data-action="toggleEquip" title="{{localize 'RUUN.Item.equipped'}}"><i class="fa-solid fa-shirt"></i></button>
+          <button type="button" class="icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{else}}<li class="empty">{{localize "RUUN.Sheet.empty"}}</li>
+        {{/each}}
+      </ul>
+      <h2>{{localize "RUUN.Combat.shields"}} <button type="button" class="icon" data-action="createItem" data-type="shield" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></h2>
+      <ul class="item-list">
+        {{#each shields}}
+        <li class="item-row" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="">
+          <span class="item-name" data-action="editItem">{{this.name}}<small>{{this.meta}}</small></span>
+          <button type="button" class="icon toggle{{#if this.equipped}} on{{/if}}" data-action="toggleEquip" title="{{localize 'RUUN.Item.equipped'}}"><i class="fa-solid fa-shield"></i></button>
+          <button type="button" class="icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{else}}<li class="empty">{{localize "RUUN.Sheet.empty"}}</li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/if}}
+
+    {{!-- ============ MAGIE ============ --}}
+    {{#if tab.magic}}
+    <section>
+      <h2>{{localize "RUUN.Magic.spells"}}
+        <span class="points" title="{{localize 'RUUN.Magic.storeHint'}}">{{d.spellsPrepared}} / {{d.spellMax}}</span>
+      </h2>
+      <div class="quick-row">
+        <button type="button" class="primary" data-action="openBuilder"><i class="fa-solid fa-wand-sparkles"></i> {{localize "RUUN.Magic.builder"}}</button>
+        <button type="button" data-action="createItem" data-type="spell"><i class="fa-solid fa-plus"></i> {{localize "RUUN.Magic.blank"}}</button>
+      </div>
+      <ul class="item-list">
+        {{#each spells}}
+        <li class="item-row{{#unless this.prepared}} dim{{/unless}}" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="">
+          <span class="item-name" data-action="editItem">{{this.name}}{{#if this.pending}} <em class="badge">{{localize "RUUN.Magic.pending"}}</em>{{/if}}<small>{{this.meta}}</small></span>
+          <button type="button" class="primary" data-action="cast"><i class="fa-solid fa-hand-sparkles"></i> {{localize "RUUN.Magic.cast"}}</button>
+          <button type="button" class="icon" data-action="createMacro" title="{{localize 'RUUN.Sheet.createHotbarMacro'}}"><i class="fa-solid fa-square-plus"></i></button>
+          <button type="button" class="icon toggle{{#if this.prepared}} on{{/if}}" data-action="togglePrepared" title="{{localize 'RUUN.Magic.prepared'}}"><i class="fa-solid fa-book"></i></button>
+          <button type="button" class="icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{else}}<li class="empty">{{localize "RUUN.Magic.noSpells"}}</li>
+        {{/each}}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Magic.crystals"}} <button type="button" class="icon" data-action="createItem" data-type="crystal" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></h2>
+      <ul class="item-list">
+        {{#each crystals}}
+        <li class="item-row" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="">
+          <span class="item-name" data-action="editItem">{{this.name}}<small>{{this.size}}</small></span>
+          <button type="button" class="icon" data-action="adjustCharges" data-delta="-1"><i class="fa-solid fa-minus"></i></button>
+          <span class="charges">{{this.charges}} / {{this.max}}</span>
+          <button type="button" class="icon" data-action="adjustCharges" data-delta="1"><i class="fa-solid fa-plus"></i></button>
+          <button type="button" class="icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{else}}<li class="empty">{{localize "RUUN.Sheet.empty"}}</li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/if}}
+
+    {{!-- ============ INVENTAR & NOTIZEN ============ --}}
+    {{#if tab.notes}}
+    <section>
+      <h2>{{localize "RUUN.Sheet.currency"}}</h2>
+      <div class="inventory-resources">
+        <label>{{localize "RUUN.Sheet.gold"}} <input type="number" name="system.currency.gold" value="{{system.currency.gold}}" min="0" step="1"></label>
+        <label>{{localize "RUUN.Sheet.silver"}} <input type="number" name="system.currency.silver" value="{{system.currency.silver}}" min="0" step="1"></label>
+        <label>{{localize "RUUN.Sheet.copper"}} <input type="number" name="system.currency.copper" value="{{system.currency.copper}}" min="0" step="1"></label>
+      </div>
+      <h2>{{localize "RUUN.Magic.crystals"}}</h2>
+      <div class="inventory-resources">
+        {{#each inventoryCrystals}}
+        <div class="inventory-resource"><span>{{this.label}}</span><strong>{{this.count}}</strong></div>
+        {{/each}}
+      </div>
+      <p class="hint">{{localize "RUUN.Sheet.crystalCountHint"}}</p>
+      <h2>{{localize "RUUN.Sheet.inventory"}} <button type="button" class="icon" data-action="createItem" data-type="gear" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></h2>
+      <ul class="item-list">
+        {{#each gear}}
+        <li class="item-row" data-item-id="{{this.id}}">
+          <img src="{{this.img}}" alt="">
+          <span class="item-name" data-action="editItem">{{this.name}}</span>
+          <button type="button" class="icon" data-action="adjustQuantity" data-delta="-1"><i class="fa-solid fa-minus"></i></button>
+          <span class="charges">{{this.quantity}}</span>
+          <button type="button" class="icon" data-action="adjustQuantity" data-delta="1"><i class="fa-solid fa-plus"></i></button>
+          <button type="button" class="icon" data-action="editItem"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="icon" data-action="deleteItem"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{else}}<li class="empty">{{localize "RUUN.Sheet.empty"}}</li>
+        {{/each}}
+      </ul>
+    </section>
+    <section>
+      <h2>{{localize "RUUN.Sheet.notes"}}</h2>
+      <textarea class="notes" name="system.biography" rows="12">{{system.biography}}</textarea>
+    </section>
+    {{/if}}
+
+  </div>
+</div>

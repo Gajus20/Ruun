@@ -1,0 +1,126 @@
+<div class="ruun-wrap item-wrap">
+  <header class="rs-header item-header">
+    <img class="rs-portrait small" src="{{item.img}}" alt="" data-action="ruunEditImage" title="{{localize 'RUUN.Sheet.changeImage'}}">
+    <div class="rs-main">
+      <input class="rs-name" type="text" name="name" value="{{item.name}}" placeholder="{{localize 'RUUN.Sheet.name'}}">
+      <div class="rs-meta"><span class="type-label">{{typeLabel}}</span></div>
+    </div>
+  </header>
+
+  <div class="rs-body">
+
+    {{#if isWeapon}}
+    <section>
+      <div class="form-grid">
+        <label>{{localize "RUUN.Item.category"}}
+          <select name="system.category">{{ruunOptions catOptions system.category}}</select></label>
+        <label>{{localize "RUUN.Item.element"}}
+          <select name="system.element">{{ruunOptions weaponElementOptions system.element}}</select></label>
+        <label class="inline"><input type="checkbox" name="system.ranged"{{#if system.ranged}} checked{{/if}}> {{localize "RUUN.Item.ranged"}}</label>
+        <label class="inline"><input type="checkbox" name="system.equipped"{{#if system.equipped}} checked{{/if}}> {{localize "RUUN.Item.equipped"}}</label>
+        {{#if canDualWield}}
+        <label class="inline"><input type="checkbox" name="system.dualWield"{{#if system.dualWield}} checked{{/if}}> {{localize "RUUN.Item.dualWield"}}</label>
+        {{/if}}
+        <label>{{localize "RUUN.Item.hitMod"}} <input type="number" name="system.hitMod" value="{{system.hitMod}}"></label>
+        <label>{{localize "RUUN.Item.damageBonus"}} <input type="number" name="system.bonus" value="{{system.bonus}}"></label>
+      </div>
+      <p class="info-line">{{weaponInfo}}</p>
+    </section>
+    {{/if}}
+
+    {{#if isArmor}}
+    <section>
+      <div class="form-grid">
+        <label>{{localize "RUUN.Item.category"}}
+          <select name="system.category">{{ruunOptions catOptions system.category}}</select></label>
+        <label class="inline"><input type="checkbox" name="system.equipped"{{#if system.equipped}} checked{{/if}}> {{localize "RUUN.Item.equipped"}}</label>
+      </div>
+      <p class="info-line">{{armorInfo}}</p>
+    </section>
+    {{/if}}
+
+    {{#if isShield}}
+    <section>
+      <div class="form-grid">
+        <label>{{localize "RUUN.Item.category"}}
+          <select name="system.category">{{ruunOptions catOptions system.category}}</select></label>
+        <label class="inline"><input type="checkbox" name="system.equipped"{{#if system.equipped}} checked{{/if}}> {{localize "RUUN.Item.equipped"}}</label>
+      </div>
+      <p class="info-line">{{shieldInfo}}</p>
+    </section>
+    {{/if}}
+
+    {{#if isCrystal}}
+    <section>
+      <div class="form-grid">
+        <label>{{localize "RUUN.Item.size"}}
+          <select name="system.size">{{ruunOptions sizeOptions system.size}}</select></label>
+        <label>{{localize "RUUN.Item.charges"}} <input type="number" name="system.charges" value="{{system.charges}}" min="0" max="{{system.maxCharges}}"> / {{system.maxCharges}}</label>
+      </div>
+    </section>
+    {{/if}}
+
+    {{#if isGear}}
+    <section>
+      <div class="form-grid">
+        <label>{{localize "RUUN.Item.quantity"}} <input type="number" name="system.quantity" value="{{system.quantity}}" min="0"></label>
+      </div>
+    </section>
+    {{/if}}
+
+    {{#if isSpell}}
+    <section>
+      <div class="spell-cost"><span class="v">{{spellCost}}</span><span class="l">MP</span>
+        <span class="parts">{{spellParts}}</span></div>
+      <div class="form-grid">
+        <label>{{localize "RUUN.Builder.element"}}
+          <select name="system.element">{{ruunOptions elementOptions system.element}}</select></label>
+        <label>{{localize "RUUN.Builder.type"}}
+          <select name="system.type">{{ruunOptions typeOptions system.type}}</select></label>
+        <label>{{localize "RUUN.Builder.range"}}
+          <select name="system.range">{{ruunOptions rangeOptions system.range}}</select></label>
+        {{#if showUnits}}
+        <label>{{localize "RUUN.Builder.units"}} <input type="number" name="system.rangeUnits" value="{{system.rangeUnits}}" min="1" max="10"></label>
+        {{/if}}
+        {{#if showBuff}}
+        <label>{{localize "RUUN.Builder.buffAttr"}}
+          <select name="system.buffAttr">{{ruunOptions buffAttrOptions system.buffAttr}}</select></label>
+        <label>{{localize "RUUN.Builder.buffValue"}} <input type="number" name="system.buffValue" value="{{system.buffValue}}" min="-2" max="2"></label>
+        {{/if}}
+      </div>
+      <p class="info-line">{{spellEffect}} · {{spellReach}}</p>
+      <label class="inline"><input type="checkbox" name="system.prepared"{{#if system.prepared}} checked{{/if}}> {{localize "RUUN.Magic.prepared"}}</label>
+    </section>
+
+    <section>
+      <h2>{{localize "RUUN.Builder.traits"}}</h2>
+      <p class="hint">{{localize "RUUN.Builder.traitsHint"}}</p>
+      <div class="trait-row">
+        <input type="text" name="system.traits.a.text" value="{{system.traits.a.text}}" placeholder="{{localize 'RUUN.Builder.trait1'}}">
+        <label title="{{localize 'RUUN.Builder.extraDice'}}">W6 <input type="number" name="system.traits.a.dice" value="{{system.traits.a.dice}}" min="0" max="3"></label>
+        <label title="{{localize 'RUUN.Builder.extraFlat'}}">+ <input type="number" name="system.traits.a.flat" value="{{system.traits.a.flat}}" min="0" max="6"></label>
+      </div>
+      <div class="trait-row">
+        <input type="text" name="system.traits.b.text" value="{{system.traits.b.text}}" placeholder="{{localize 'RUUN.Builder.trait2'}}">
+        <label title="{{localize 'RUUN.Builder.extraDice'}}">W6 <input type="number" name="system.traits.b.dice" value="{{system.traits.b.dice}}" min="0" max="3"></label>
+        <label title="{{localize 'RUUN.Builder.extraFlat'}}">+ <input type="number" name="system.traits.b.flat" value="{{system.traits.b.flat}}" min="0" max="6"></label>
+      </div>
+      <div class="trait-row">
+        <input type="text" name="system.traits.c.text" value="{{system.traits.c.text}}" placeholder="{{localize 'RUUN.Builder.trait3'}}">
+        <label title="{{localize 'RUUN.Builder.extraDice'}}">W6 <input type="number" name="system.traits.c.dice" value="{{system.traits.c.dice}}" min="0" max="3"></label>
+        <label title="{{localize 'RUUN.Builder.extraFlat'}}">+ <input type="number" name="system.traits.c.flat" value="{{system.traits.c.flat}}" min="0" max="6"></label>
+      </div>
+      {{#if isGM}}
+      <label class="inline"><input type="checkbox" name="system.approved"{{#if system.approved}} checked{{/if}}> {{localize "RUUN.Builder.approved"}}</label>
+      {{else}}
+      {{#if needsApproval}}<p class="warn-line">{{localize "RUUN.Builder.needsApproval"}}</p>{{/if}}
+      {{/if}}
+    </section>
+    {{/if}}
+
+    <section>
+      <h2>{{localize "RUUN.Item.description"}}</h2>
+      <textarea class="notes" name="system.description" rows="6">{{system.description}}</textarea>
+    </section>
+  </div>
+</div>

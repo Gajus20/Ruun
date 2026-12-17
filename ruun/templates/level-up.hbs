@@ -1,0 +1,39 @@
+<div class="ruun-wrap builder">
+  <div class="rs-body">
+    {{#if maxed}}
+    <p class="hint">{{localize "RUUN.LevelUp.maxed"}}</p>
+    {{else}}
+    <p class="hint">{{localize "RUUN.LevelUp.intro" level=newLevel}}</p>
+    <p class="info-line">{{gains}}</p>
+
+    <fieldset>
+      <legend>{{localize "RUUN.LevelUp.attrs"}}</legend>
+      <div class="levelup-grid">
+        {{#each attrs}}
+        <label class="lu-attr"><input type="checkbox" name="attr_{{this.key}}"> {{this.label}} <small>{{this.value}} → {{this.value}}+1</small></label>
+        {{/each}}
+      </div>
+      {{#if peak}}
+      <label class="block">{{localize "RUUN.LevelUp.double"}}
+        <select name="double">
+          <option value="">–</option>
+          {{#each attrs}}<option value="{{this.key}}">{{this.label}} ({{this.value}} → {{this.value}}+2)</option>{{/each}}
+        </select>
+      </label>
+      <p class="hint">{{localize "RUUN.LevelUp.doubleHint"}}</p>
+      {{/if}}
+    </fieldset>
+
+    <fieldset>
+      <legend>{{localize "RUUN.LevelUp.bonus"}}</legend>
+      {{#each bonuses}}
+      <label class="lu-bonus"><input type="radio" name="bonus" value="{{this.value}}"{{#if this.checked}} checked{{/if}}> {{this.label}}</label>
+      {{/each}}
+    </fieldset>
+
+    <footer class="dialog-buttons">
+      <button type="submit" class="primary"><i class="fa-solid fa-arrow-up"></i> {{localize "RUUN.LevelUp.confirm"}}</button>
+    </footer>
+    {{/if}}
+  </div>
+</div>

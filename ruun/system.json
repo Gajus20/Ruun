@@ -1,0 +1,41 @@
+{
+  "id": "ruun",
+  "title": "Ruun",
+  "description": "Das Ruun Regelwerk (Version 7) für Foundry VTT: automatisierte Charakterbögen, Proben, Kampf, Zauber-Baukasten und Rasten.",
+  "version": "1.0.8",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "authors": [
+    { "name": "Ruun" }
+  ],
+  "esmodules": ["module/ruun.mjs"],
+  "styles": ["styles/ruun.css"],
+  "languages": [
+    { "lang": "de", "name": "Deutsch", "path": "lang/de.json" }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "character": {},
+      "npcFriendly": {},
+      "npcHostile": {},
+      "boss": {}
+    },
+    "Item": {
+      "weapon": {},
+      "armor": {},
+      "shield": {},
+      "spell": {},
+      "crystal": {},
+      "gear": {}
+    }
+  },
+  "primaryTokenAttribute": "lp",
+  "secondaryTokenAttribute": "mp",
+  "grid": {
+    "distance": 1,
+    "units": "m"
+  },
+  "socket": true
+}

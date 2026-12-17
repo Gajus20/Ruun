@@ -1,0 +1,58 @@
+<div class="ruun-wrap builder">
+  <div class="rs-body">
+    <p class="hint">{{localize "RUUN.Builder.intro"}}</p>
+
+    <label class="block">{{localize "RUUN.Builder.name"}}
+      <input type="text" name="name" placeholder="{{localize 'RUUN.Builder.defaultName'}}" autofocus>
+    </label>
+
+    <fieldset>
+      <legend>{{localize "RUUN.Builder.step1"}}</legend>
+      <select name="element">{{ruunOptions elements "feuer"}}</select>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{localize "RUUN.Builder.step2"}}</legend>
+      <select name="type">{{ruunOptions types "damage"}}</select>
+      <div data-buff hidden class="row">
+        <label>{{localize "RUUN.Builder.buffAttr"}} <select name="buffAttr">{{ruunOptions attrs "mu"}}</select></label>
+        <label>{{localize "RUUN.Builder.buffValue"}} <input type="number" name="buffValue" value="1" min="-2" max="2"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{localize "RUUN.Builder.step3"}}</legend>
+      <div class="row">
+        <select name="range">{{ruunOptions ranges "touch"}}</select>
+        <label data-units hidden>{{localize "RUUN.Builder.units"}} <input type="number" name="rangeUnits" value="1" min="1" max="10"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{localize "RUUN.Builder.step4"}}</legend>
+      <p class="hint">{{localize "RUUN.Builder.traitsHint"}}</p>
+      <label>{{localize "RUUN.Builder.trait1"}} <input type="text" name="t1"></label>
+      <label data-trait-dice hidden>{{localize "RUUN.Builder.extraDice"}}
+        <select name="t1Dice"><option value="0">{{localize "RUUN.Builder.noExtraDice"}}</option><option value="1">+1D6</option></select>
+      </label>
+      <label>{{localize "RUUN.Builder.trait2"}} <input type="text" name="t2"></label>
+      <label data-trait-dice hidden>{{localize "RUUN.Builder.extraDice"}}
+        <select name="t2Dice"><option value="0">{{localize "RUUN.Builder.noExtraDice"}}</option><option value="1">+1D6</option></select>
+      </label>
+      <label>{{localize "RUUN.Builder.trait3"}} <input type="text" name="t3"></label>
+      <label data-trait-dice hidden>{{localize "RUUN.Builder.extraDice"}}
+        <select name="t3Dice"><option value="0">{{localize "RUUN.Builder.noExtraDice"}}</option><option value="1">+1D6</option></select>
+      </label>
+    </fieldset>
+
+    <div class="spell-cost">
+      <span class="v" data-cost>0</span><span class="l">MP</span>
+      <span class="parts" data-parts></span>
+      <span class="parts" data-effect></span>
+    </div>
+
+    <footer class="dialog-buttons">
+      <button type="submit" class="primary"><i class="fa-solid fa-wand-sparkles"></i> {{localize "RUUN.Builder.create"}}</button>
+    </footer>
+  </div>
+</div>

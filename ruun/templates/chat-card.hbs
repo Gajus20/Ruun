@@ -1,0 +1,58 @@
+<div class="ruun-card kind-{{card.kind}}">
+  <header class="rc-head">
+    {{#if card.img}}<img src="{{card.img}}" alt="">{{/if}}
+    <div>
+      <h3>{{card.title}}</h3>
+      {{#if card.subtitle}}<span class="rc-sub">{{card.subtitle}}</span>{{/if}}
+    </div>
+  </header>
+
+  {{#each card.rolls}}
+  <div class="rc-roll {{this.cls}}">
+    <span class="rc-label">{{this.label}}</span>
+    <span class="rc-die">{{this.natural}}</span>
+    {{#if this.pain}}<span class="rc-mod">+{{this.pain}} {{localize "RUUN.Card.pain"}}</span>{{/if}}
+    <span class="rc-total">= {{this.total}} ≤ {{this.threshold}}</span>
+    <strong class="rc-result">{{this.resultLabel}}</strong>
+  </div>
+  {{/each}}
+
+  {{#if card.verdict}}<div class="rc-verdict {{card.verdictCls}}">{{card.verdict}}</div>{{/if}}
+
+  {{#if card.effect}}
+  <div class="rc-effect {{card.effect.type}}{{#if card.effect.crit}} crit{{/if}}">
+    <span class="rc-amount">{{card.effect.total}}</span>
+    <span class="rc-eff-label">{{card.effect.label}}{{#if card.effect.crit}} · {{localize "RUUN.Card.critical"}}{{/if}}</span>
+    {{#if card.effect.formula}}<span class="rc-formula">{{card.effect.formula}} = {{card.effect.breakdown}}</span>{{else}}{{#if card.effect.breakdown}}<span class="rc-formula">{{card.effect.breakdown}}</span>{{/if}}{{/if}}
+  </div>
+  {{/if}}
+
+  {{#if card.targets.length}}
+  <ul class="rc-targets">
+    {{#each card.targets}}
+    <li class="{{this.cls}}">
+      <img src="{{this.img}}" alt="">
+      <span class="rc-tname">{{this.name}}</span>
+      {{#if this.attackLabel}}<span class="rc-sub">{{this.attackLabel}}</span>{{/if}}
+      <span class="rc-status">{{this.statusLabel}}</span>
+      {{#if this.showEffect}}
+      <span class="rc-effect {{this.resolvedEffect.type}}{{#if this.resolvedEffect.crit}} crit{{/if}}">
+        <span class="rc-amount">{{this.resolvedEffect.total}}</span>
+        <span class="rc-eff-label">{{this.resolvedEffect.label}}{{#if this.resolvedEffect.crit}} · {{localize "RUUN.Card.critical"}}{{/if}}</span>
+        <span class="rc-formula">{{this.resolvedEffect.formula}} = {{this.resolvedEffect.breakdown}}</span>
+      </span>
+      {{/if}}
+      {{#if this.showParry}}<button type="button" data-ruun-action="parry" data-index="{{this.index}}" data-perm="owner" data-uuid="{{this.actorUuid}}"><i class="fa-solid fa-shield-halved"></i> {{localize "RUUN.Combat.parry"}}</button>{{/if}}
+      {{#if this.showApply}}<button type="button" data-ruun-action="apply" data-index="{{this.index}}" data-perm="gm"><i class="fa-solid fa-check"></i> {{localize "RUUN.Card.apply"}}</button>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{#if card.anyApply}}<button type="button" class="rc-all" data-ruun-action="applyAll" data-perm="gm">{{localize "RUUN.Card.applyAll"}}</button>{{/if}}
+  {{/if}}
+
+  {{#each card.notes}}<p class="rc-note">{{this}}</p>{{/each}}
+
+  {{#if card.showRetry}}
+  <button type="button" class="rc-retry" data-ruun-action="retry" data-perm="owner" data-uuid="{{card.actorUuid}}" data-retry="mensch"><i class="fa-solid fa-rotate-right"></i> {{localize "RUUN.Ability.mensch.retry"}}</button>
+  {{/if}}
+</div>

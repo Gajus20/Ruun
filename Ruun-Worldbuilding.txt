@@ -1,0 +1,143 @@
+================================================================================
+                             DER KONTINENT RUUN
+================================================================================
+
+- Ein relativ kleiner Kontinent mit fünf Städten und vielen kleinen Dörfern.
+- Er ist überwiegend flach mit einem riesigen Berg und ein paar kleineren
+  Bergketten. Es gibt einige große Wälder und noch mehr kleine Waldstücke,
+  diese sind immer wieder von fruchtbarem Grasland unterbrochen und hier und
+  da gibt es Moore.
+- Im Landesinneren herrscht ein gemäßigtes Klima; umso näher man dem Meer
+  kommt, umso wärmer wird es.
+- Ein großes und zumeist sicheres Straßennetz verbindet die Dörfer mit den
+  Städten, und es gibt auch befestigte Straßen zwischen den Städten.
+
+
+DIE STÄDTE
+--------------------------------------------------------------------------------
+- Ur-Stadt:
+  Die größte und älteste Stadt; sie liegt im Zentrum des Kontinentes. Sie ist
+  die Hauptstadt und dort in ihrem Zentrum liegt der Dungeon. Die Leute der
+  Ur-Stadt sind überwiegend Akademiker, Bürokraten, Militär und die berühmten
+  Arkanisten.
+
+- Fjall:
+  Im Norden liegt die Berg-Stadt. Ihre bergige und von Tälern durchsetzte
+  Landschaft hat ihre Leute zu ausgezeichneten Jägern und Schürfern gemacht;
+  sie gelten allerdings als etwas schroff. Die Stadt grenzt außerdem an den
+  größten Berg des Kontinents, den man Weiß-Kappe nennt.
+
+- Sjor:
+  Im Westen liegt die Hafen-Stadt. Sie hat sich an den Ufern des riesigen Sees
+  Azul angesiedelt und kontrolliert den Schiffsverkehr. Denn durch den Azul
+  läuft der breite Fluss Virid, der von der Weiß-Kappe kommt, durch die
+  Ur-Stadt und den Azul ins Meer fließt. Die Leute aus der Hafen-Stadt sind
+  die besten Fischer, Kaufleute und Schiffsbauer.
+
+- Vidre:
+  Im Süden liegt die Förster-Stadt mitten im großen Vidre-Wald, der sehr dicht
+  und reich an Baumaterialien ist. Die Leute dort gehören zu den besten
+  Handwerkern auf Ruun. Aber durch die dauerhafte Bedrohung durch Monster aus
+  dem Wald und Wegelagerern verfügt Vidre neben den regulären Soldaten auch
+  über eine fähige Miliz.
+
+- Völre:
+  Im Westen liegt die Wiesen-Stadt, umgeben von fruchtbaren Feldern und einem
+  Bauernhof und Viehhof nach dem anderen; hier wird ein Großteil der Nahrung
+  produziert. Die Leute sind für ihre Geselligkeit und Hilfsbereitschaft
+  bekannt und sind hervorragende Köche. Es ist ein kompliziertes Geflecht aus
+  Höfen und einzelnen Häusern; Fremde verirren sich schnell und wissen oft
+  erst, dass sie in der Stadt sind, wenn sie das große Radhaus sehen.
+
+
+DIE UR-STADT IM DETAIL
+--------------------------------------------------------------------------------
+- Sie weist eine achteckige Form auf und ist von starken Mauern umschlossen.
+- Im Zentrum der Ur-Stadt liegt der Dungeon; er ist das Herz und der Motor der
+  Ur-Stadt und von ganz Ruun.
+- Sie ist in zwei Teile geteilt, weil der Azul durch sie fließt.
+- Auf jeder Seite liegen jeweils vier Bezirke: Auf der einen Seite der Wasser-,
+  Erde-, Feuer- und Luft-Bezirk und auf der anderen Seite der Eisen-, Natur-,
+  Licht- und Sturm-Bezirk. Jeder Bezirk besitzt ein Tor, das in die Stadt
+  hinein- und herausführt.
+- Sie stellt den Großteil des regulären Militärs und auch die meisten
+  Arkanisten.
+
+
+DIE GILDEN
+--------------------------------------------------------------------------------
+- Jeder Bezirk wird von einer gleichnamigen Gilde geleitet. Alle Gilden
+  zusammen stellen den Stadtrat, welcher die Ur-Stadt im Gesamten verwaltet.
+  Je mehr Manakristalle eine Gilde aus dem Dungeon holt, umso größer ist ihr
+  Stimmrecht bei Entscheidungen.
+- Die Gilden verwalten ihre Arkanisten selbst, arbeiten jedoch oft zusammen.
+- Ränkelspiele sind dennoch an der Tagesordnung.
+- Jede Gilde hat einen Gildenmeister oder eine Gildenmeisterin und einen Vize.
+
+Die Gildenregeln:
+1. Das Töten untereinander in den Gilden ist verboten.
+2. Das Bestehlen untereinander in den Gilden ist verboten.
+3. Die Magie-Kristalle werden anhand der Gildenzugehörigkeit an die Gilden
+   aufgeteilt.
+4. Sämtliche andere im Dungeon gefundene Beute muss gerecht in der Gruppe
+   aufgeteilt werden.
+5. Jeder Arkanist darf nur vier mittlere Magie-Kristalle außerhalb des Dungeons
+   besitzen.
+6. Der Gildenmeister oder die Gildenmeisterin haben das letzte Wort, solange
+   dieses nicht gegen eine andere Regel verstößt.
+
+Die inoffizielle Regel: Was im Dungeon passiert, bleibt im Dungeon.
+
+
+DIE ARKANISTEN
+--------------------------------------------------------------------------------
+- Die Arkanisten sind die Abenteurer der Gilden und gehen regelmäßig in den
+  Dungeon, um die Manakristalle zu holen.
+- Jeder kann Magie erlernen, aber Arkanisten sind auch in der Lage, sie im
+  Kampf einzusetzen – was den Hauptunterschied in der Kampfkraft zum regulären
+  Militär ausmacht. Weswegen es gelegentlich zu Reibereien kommt und
+  Arkanisten eine eigene Polizei haben, die aus Veteranen besteht.
+- Es gibt drei Ränge bei den Arkanisten: den ersten Rang, den zweiten Rang und
+  den dritten Rang. Umso höher der Rang, umso mehr hat der Arkanist zu sagen.
+  Die Ränge werden nach Erfolg und Dienstalter verliehen.
+- Arkanisten besuchen eine Akademie für zwei Jahre und lernen dort die
+  Grundlagen.
+
+
+DIE MANAKRISTALLE
+--------------------------------------------------------------------------------
+- Manakristalle sind der Grund für den technologischen Ausbau auf Ruun.
+- Es handelt sich um eine Energiequelle sowohl für die Magie als auch für die
+  Physik. Mit ihnen werden einfache Maschinen und Zauber betrieben.
+- Sie sind nur im Dungeon zu finden und das Einzige, was diesen verlassen kann,
+  ohne zu Staub zu zerfallen.
+
+
+MAGIE
+--------------------------------------------------------------------------------
+- Magie wird folgendermaßen gewirkt: Der Anwender zeichnet einen Kreis, der
+  nicht unterbrochen werden darf. Dann legt er ein passendes Medium für den
+  Zauber in den Kreis, welches sich verbrauchen wird. Dann zeichnet er mithilfe
+  seiner Willenskraft seines Manas magische Runen um den Kreis herum. Hat er
+  alles richtig gemacht, wird der Zauber gewirkt.
+- Umso größer der Kreis, umso mächtiger der Zauber und mehr Mana wird
+  benötigt.
+
+
+DER DUNGEON
+--------------------------------------------------------------------------------
+- Der Dungeon ist ein magisches Bauwerk, dessen Ursprung oder Sinn unbekanntist.
+- Er hat acht Eingänge und keiner davon ist in seinem Inneren gleich.
+- Magische Bestien und andere Gefahren sind dort der Regelfall.
+
+
+DIE VÖLKER
+--------------------------------------------------------------------------------
+- Die Völker von Ruun stammen alle ursprünglich vom alten Kontinent ab.
+- Man vermutet, dass es in der Vergangenheit eine gigantische Magie-Katastrophe
+  gab, die diesen auseinanderriss und die kleineren Kontinente von heute
+  entstanden.
+- Durch das enge Zusammenleben hat sich eine neue Sprache und Schrift mit dem
+  Namen Mistura gebildet, die aus Einzelteilen der anderen Sprachen besteht.
+  Die alten Sprachen und Schriften existieren noch, sind aber selten in
+  Gebrauch.

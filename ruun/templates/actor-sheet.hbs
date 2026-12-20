@@ -188,6 +188,20 @@
         <button type="button" data-action="takeDamage"><i class="fa-solid fa-heart-crack"></i> {{localize "RUUN.Combat.takeDamage"}}</button>
       </div>
     </section>
+    {{#if buffs.length}}
+    <section>
+      <h2>{{localize "RUUN.Sheet.buffs"}}</h2>
+      <ul class="buff-list">
+        {{#each buffs}}
+        <li class="{{#if this.neg}}neg{{/if}}">
+          <span>{{this.label}}: {{this.attrLabel}} {{this.valueLabel}}</span>
+          <small>{{this.remaining}} {{localize "RUUN.Sheet.rounds"}}</small>
+          <button type="button" class="icon" data-action="removeBuff" data-id="{{this.id}}"><i class="fa-solid fa-xmark"></i></button>
+        </li>
+        {{/each}}
+      </ul>
+    </section>
+    {{/if}}
 
     <section>
       <h2>{{localize "RUUN.Combat.weapons"}} <span class="h2-actions"><button type="button" class="icon" data-action="pinAll" data-kind="weapon" title="{{localize 'RUUN.Macro.pinAll'}}"><i class="fa-solid fa-bookmark"></i></button> <button type="button" class="icon" data-action="createItem" data-type="weapon" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></span></h2>

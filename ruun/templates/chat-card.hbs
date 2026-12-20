@@ -11,10 +11,11 @@
   <div class="rc-roll {{this.cls}}">
     <span class="rc-label">{{this.label}}</span>
     <span class="rc-die">{{this.natural}}</span>
-    {{#if this.pain}}<span class="rc-mod">+{{this.pain}} {{localize "RUUN.Card.pain"}}</span>{{/if}}
-    {{#if this.modifierLabel}}<span class="rc-mod">{{this.modifierLabel}}</span>{{/if}}
-    <span class="rc-total">= {{this.total}} ≤ {{this.threshold}}</span>
+    <span class="rc-total">→ {{this.adjusted}} ≤ {{this.threshold}}</span>
     <strong class="rc-result">{{this.resultLabel}}</strong>
+    {{#if this.modifiers.length}}
+    <span class="rc-roll-details">{{#each this.modifiers}}<span>{{this.display}} ({{this.label}})</span>{{/each}}</span>
+    {{/if}}
   </div>
   {{/each}}
 
@@ -29,6 +30,7 @@
   {{/if}}
 
   {{#if card.targets.length}}
+  <div class="rc-target-summary">{{card.targetSummary}}</div>
   <ul class="rc-targets">
     {{#each card.targets}}
     <li class="{{this.cls}}">
@@ -36,7 +38,6 @@
       <img src="{{this.img}}" alt="">
       <span class="rc-tname">{{this.name}}</span>
       {{#if this.attackLabel}}<span class="rc-sub">{{this.attackLabel}}</span>{{/if}}
-      {{#if this.modifierLabel}}<span class="rc-target-mod">{{this.modifierLabel}}</span>{{/if}}
       <span class="rc-status">{{this.statusLabel}}</span>
       {{#if this.showEffect}}
       <span class="rc-effect {{this.resolvedEffect.type}}{{#if this.resolvedEffect.crit}} crit{{/if}}">
@@ -53,6 +54,7 @@
   </ul>
   {{#if card.anyApply}}<button type="button" class="rc-all" data-ruun-action="applyAll" data-perm="gm">{{localize "RUUN.Card.applyAll"}}</button>{{/if}}
   {{/if}}
+  {{#if card.showActionUndo}}<button type="button" class="rc-action-undo" data-ruun-action="undoAction" data-perm="gm"><i class="fa-solid fa-rotate-left"></i> {{localize "RUUN.Card.undoAction"}}</button>{{/if}}
 
   {{#each card.notes}}<p class="rc-note">{{this}}</p>{{/each}}
 

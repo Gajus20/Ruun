@@ -75,6 +75,9 @@ Hooks.once("init", () => {
     name: "RUUN.Settings.badThings", hint: "RUUN.Settings.badThingsHint",
     scope: "world", config: true, type: String, default: ""
   });
+  game.settings.register("ruun", "encounters", {
+    scope: "world", config: false, type: Array, default: []
+  });
 
   game.ruun = { importDefaults, runMacro, pinItem };
 

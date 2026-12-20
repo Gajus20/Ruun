@@ -177,7 +177,8 @@ export default class RuunActor extends Actor {
     const rolls = [], cards = [];
     let ones = 0, allOk = true;
     for (const k of chosen) {
-      const r = await C.rollD20(this, s.attributes[k].eff + mod);
+      const modifiers = mod ? [{ label: t("RUUN.Card.manualModifier"), value: mod }] : [];
+      const r = await C.rollD20(this, s.attributes[k].eff, { modifier: mod, modifiers });
       rolls.push(r.roll);
       cards.push(C.cardRoll(r, attrLabel(k)));
       if (r.natural === 1) ones++;
@@ -221,15 +222,14 @@ export default class RuunActor extends Actor {
     };
   }
 
-  /** Nahkampf-Lage aus den Token-Abständen: "own" (Schütze im Nahkampf), "foreign" (Ziel im fremden Nahkampf) oder "". */
+  /** Fernkampfmodifikator bezogen auf das einzelne Ziel und dessen Nahkampfpartner. */
   _meleeSituation(ranged, target) {
     if (!ranged || !target) return "";
     const me = G.tokenDocOf(this), tg = target.token?.document ?? target.token ?? G.tokenDocOf(target.actor);
     if (!me || !tg) return "";
-    const mine = C.dispositionOf(this), theirs = C.dispositionOf(target.actor);
-    const hostileTo = disp => d => !d.hidden && !isDead(d.actor) && C.dispositionOf(d.actor) !== disp;
-    if (G.tokensWithin(me, "melee", hostileTo(mine)).length) return "own";
-    if (G.tokensWithin(tg, "melee", d => d.id !== me.id && hostileTo(theirs)(d)).length) return "foreign";
+    const nearby = G.tokensWithin(tg, "melee", doc => !doc.hidden && !isDead(doc.actor));
+    if (nearby.some(doc => doc.id === me.id)) return "own";
+    if (nearby.some(doc => doc.id !== me.id && C.isAlly(this, doc.actor))) return "foreign";
     return "";
   }
 
@@ -248,7 +248,11 @@ export default class RuunActor extends Actor {
   async attack(weapon, { params = null, retry = false, target: targetOverride = null, preset = null } = {}) {
     const target = targetOverride ?? (retry ? C.getTargets()[0] ?? null : await G.pickTarget(t("RUUN.Dialog.pickTarget")));
     if (!target && !retry) return;
-    if (retry) return this._performAttack(weapon, params, target, !!params.second);
+    if (retry) {
+      return this._performAttack(weapon, params, target, !!params.second, null, {
+        actorUuid: this.uuid, abilityUses: 1
+      });
+    }
     const detected = this._meleeSituation(weapon.system.ranged, target);
     const o = preset
       ? { mod: 0, melee: detected, opportunity: !!preset.opportunity, secondId: "", finte: !!preset.finte, might: false }
@@ -256,15 +260,21 @@ export default class RuunActor extends Actor {
     if (!o) return;
     if (o.opportunity && target?.actor.system.volk === "elf") return ui.notifications.warn(t("RUUN.Warn.elfNoOpportunity"));
     if (!o.opportunity && !this._inRange(weapon, target)) return;
-    if (!(await this._spend(o.opportunity || o.finte ? "reactions" : "actions"))) return;
+    const actionKind = o.opportunity || o.finte ? "reactions" : "actions";
+    if (!(await this._spend(actionKind))) return;
     if (o.finte || o.might) await this.update({ "system.abilityUsed": this.system.abilityUsed + 1 });
+    const resourceUndo = {
+      actorUuid: this.uuid,
+      actionKind: game.settings.get("ruun", "autoActions") && this.combatant ? actionKind : null,
+      abilityUses: o.finte || o.might ? 1 : 0
+    };
     const secondWeapon = this.items.get(o.secondId);
     const validSecond = secondWeapon?.type === "weapon" && secondWeapon.system.equipped
       && secondWeapon.system.category !== "heavy" ? secondWeapon : null;
-    await this._performAttack(weapon, o, target, false, validSecond);
+    await this._performAttack(weapon, o, target, false, validSecond, resourceUndo);
   }
 
-  async _performAttack(weapon, o, target, second, secondWeapon = null) {
+  async _performAttack(weapon, o, target, second, secondWeapon = null, resourceUndo = null) {
     const s = this.system, d = s.derived;
     const e = k => s.attributes[k].eff;
     const attacks = [ { weapon, second } ];
@@ -272,14 +282,17 @@ export default class RuunActor extends Actor {
 
     const resolveAttack = async ({ weapon: attackWeapon, second: isSecond }) => {
       const ws = attackWeapon.system, ranged = ws.ranged, notes = [];
-      let rollModifier = -(ws.tnMod + o.mod);
+      const modifiers = [];
+      if (ws.tnMod) modifiers.push({ label: t("RUUN.Card.weaponModifier"), value: ws.tnMod });
+      if (o.mod) modifiers.push({ label: t("RUUN.Card.manualModifier"), value: o.mod });
       if (ws.tnMod) notes.push(t("RUUN.Note.weaponMod", { mod: C.signed(ws.tnMod) }));
-      if (ranged && o.melee === "own") { rollModifier += 4; notes.push(t("RUUN.Note.ownMelee")); }
-      if (ranged && o.melee === "foreign") { rollModifier += 2; notes.push(t("RUUN.Note.foreignMelee")); }
-      if (isSecond) { rollModifier += 2; notes.push(t("RUUN.Note.secondAttack")); }
-      if (target && halflingMod(target.actor)) { rollModifier += 2; notes.push(t("RUUN.Note.halfling")); }
+      if (ranged && o.melee === "own") { modifiers.push({ label: t("RUUN.Card.ownMeleeSource"), value: -4 }); notes.push(t("RUUN.Note.ownMelee")); }
+      if (ranged && o.melee === "foreign") { modifiers.push({ label: t("RUUN.Card.foreignMeleeSource"), value: -2 }); notes.push(t("RUUN.Note.foreignMelee")); }
+      if (isSecond) { modifiers.push({ label: t("RUUN.Card.secondAttackSource"), value: -2 }); notes.push(t("RUUN.Note.secondAttack")); }
+      if (target && halflingMod(target.actor)) { modifiers.push({ label: t("RUUN.Card.halflingSource"), value: -2 }); notes.push(t("RUUN.Note.halfling")); }
 
-      const r = await C.rollD20(this, ranged ? d.tf : d.tn, { critRange: ws.critRange, modifier: rollModifier });
+      const modifier = modifiers.reduce((sum, item) => sum + item.value, 0);
+      const r = await C.rollD20(this, ranged ? d.tf : d.tn, { critRange: ws.critRange, modifier, modifiers });
       let effect = null, damageRoll = null;
       if (r.success) {
         const crit = r.crit || (!isSecond && !!o.finte);
@@ -317,7 +330,7 @@ export default class RuunActor extends Actor {
         attackLabel: dualWield ? `${result.weapon.name}${result.second ? ` · ${t("RUUN.Card.secondAttack")}` : ""}` : "",
         melee: !result.ranged
       })) : [],
-      melee: results.every(result => !result.ranged), parryable: true
+      melee: results.every(result => !result.ranged), parryable: true, resourceUndo
     };
     if (s.volk === "mensch" && !dualWield && !results[0].r.success && d.abilityLeft > 0) {
       card.retry = { kind: "attack", weaponUuid: weapon.uuid, params: { ...o, secondId: "", second } };
@@ -340,7 +353,19 @@ export default class RuunActor extends Actor {
     if (this.system.volk === "mensch" && !r.success && d.abilityLeft > 0 && !prompted) card.retry = { kind: "parry", parry: { messageId, index } };
     await C.postCard(card, { rolls: [r.roll], actor: this, auto: false });
     if (messageId) {
-      await C.requestGM({ action: "patch", messageId, changes: { [`targets.${index}.parryTried`]: true, [`targets.${index}.parried`]: r.success } });
+      const changes = {
+        [`targets.${index}.parryTried`]: true,
+        [`targets.${index}.parried`]: r.success
+      };
+      if (!retry && game.settings.get("ruun", "autoActions") && this.combatant) {
+        changes[`targets.${index}.parryResourceUndo.actorUuid`] = this.uuid;
+        changes[`targets.${index}.parryResourceUndo.reactions`] = 1;
+      }
+      if (retry && this.system.volk === "mensch") {
+        changes[`targets.${index}.parryResourceUndo.actorUuid`] = this.uuid;
+        changes[`targets.${index}.parryResourceUndo.abilityUses`] = 1;
+      }
+      await C.requestGM({ action: "patch", messageId, changes });
     }
     return r.success;
   }
@@ -371,80 +396,125 @@ export default class RuunActor extends Actor {
 
     const resolved = await this._resolveSpellTargets(spell, targets, { centerPoint });
     if (!resolved) return;
+    const clearAreaTemplate = async () => {
+      await resolved.clearTemplate?.();
+      resolved.clearTemplate = null;
+    };
     targets = resolved.targets;
+    const baseThreshold = s.attributes.zg.eff;
+    const needsHitRoll = sp.type === "damage" || (sp.type === "buff" && sp.buffValue < 0);
+    const automaticForTarget = tg => sp.type === "heal"
+      || (sp.type === "buff" && sp.buffValue >= 0 && C.isAlly(this, tg.actor))
+      || (!needsHitRoll && !C.isAlly(this, tg.actor));
+    const perTargetRolls = isArea || sp.range === "jump";
+    const previewRows = targets.map((tg, index) => {
+      const name = foundry.utils.escapeHTML(tg.token?.name ?? tg.actor.name);
+      if (!needsHitRoll || automaticForTarget(tg)) {
+        return `<li><strong>${index + 1}. ${name}</strong><span>${t("RUUN.Dialog.previewAutomatic")}</span></li>`;
+      }
+      const situation = this._meleeSituation(c.ranged, tg);
+      const modifiers = [];
+      if (situation === "own") modifiers.push({ label: t("RUUN.Card.ownMeleeSource"), value: -4 });
+      if (situation === "foreign") modifiers.push({ label: t("RUUN.Card.foreignMeleeSource"), value: -2 });
+      if (halflingMod(tg.actor)) modifiers.push({ label: t("RUUN.Card.halflingSource"), value: -2 });
+      const modifier = modifiers.reduce((sum, item) => sum + item.value, 0);
+      const threshold = baseThreshold + modifier;
+      const sources = modifiers.map(item => `${item.value > 0 ? "+" : "−"}${Math.abs(item.value)} ${item.label}`).join(" · ");
+      const jumpHint = sp.range === "jump" && index > 0
+        ? ` · ${t("RUUN.Dialog.previewJumpModifier")}` : "";
+      return `<li><strong>${index + 1}. ${name}</strong><span>${t("RUUN.Dialog.previewThreshold", { base: baseThreshold, threshold })}${sources ? ` · ${sources}` : ""}${jumpHint}</span></li>`;
+    }).join("");
+    const previewMethod = sp.type === "heal" ? t("RUUN.Dialog.previewHealingRoll")
+      : needsHitRoll ? (perTargetRolls ? t("RUUN.Dialog.previewPerTarget") : t("RUUN.Dialog.previewSingleRoll"))
+        : t("RUUN.Dialog.previewNoHit");
+    const preview = `<div class="ruun-spell-preview"><p>${t("RUUN.Dialog.previewCost", {
+      mp: c.cost, targets: targets.length,
+      method: previewMethod
+    })}</p>${previewRows ? `<ul>${previewRows}</ul>` : ""}<small>${t("RUUN.Dialog.previewManualMod")}</small></div>`;
     let html = C.field(t("RUUN.Dialog.spellCrystal"), `<select name="crystal" required>`
       + crystals.map(cr => `<option value="${cr.id}">${foundry.utils.escapeHTML(cr.name)} (${cr.system.charges} ${t("RUUN.Item.charges")})</option>`).join("")
       + "</select>");
     html += C.field(t("RUUN.Dialog.mod"), '<input type="number" name="mod" value="0" step="1">');
-    const perTargetRolls = isArea || sp.range === "jump";
     if (c.ranged && !perTargetRolls) {
       const situations = targets.map(target => this._meleeSituation(true, target));
       const detected = situations.includes("own") ? "own" : situations.includes("foreign") ? "foreign" : "";
       html += meleeField(detected);
     }
     if (s.volk === "ork" && d.abilityLeft > 0 && sp.type === "damage") html += C.field(t("RUUN.Ability.ork.title"), '<input type="checkbox" name="might">');
-    const o = await C.askDialog({ title: spell.name, content: `<p class="hint">${t("RUUN.Dialog.spellCost", { n: c.cost })}</p>${html}` });
-    if (!o) return;
+    const o = await C.askDialog({ title: spell.name, content: `${preview}${html}` });
+    if (!o) { await clearAreaTemplate(); return; }
 
     const mod = Number(o.mod) || 0;
     const crystal = this.items.get(o.crystal);
     if (!crystal || crystal.type !== "crystal" || crystal.system.charges < 1) {
+      await clearAreaTemplate();
       return ui.notifications.warn(t("RUUN.Warn.noCrystalCharges"));
     }
-    if (this.system.mp.value + this.system.mp.temp < c.cost) return ui.notifications.warn(t("RUUN.Warn.noMana"));
-    if (!(await this._spend("actions"))) return;
+    if (this.system.mp.value + this.system.mp.temp < c.cost) {
+      await clearAreaTemplate();
+      return ui.notifications.warn(t("RUUN.Warn.noMana"));
+    }
+    const mpTempSpent = Math.min(this.system.mp.temp, c.cost);
+    const mpValueSpent = c.cost - mpTempSpent;
+    if (!(await this._spend("actions"))) { await clearAreaTemplate(); return; }
     await this._spendMana(c.cost);
     await crystal.update({ "system.charges": crystal.system.charges - 1 });
     if (o.might) await this.update({ "system.abilityUsed": this.system.abilityUsed + 1 });
+    const resourceUndo = {
+      actorUuid: this.uuid,
+      actionKind: game.settings.get("ruun", "autoActions") && this.combatant ? "actions" : null,
+      mpTemp: mpTempSpent, mpValue: mpValueSpent,
+      tempRounds: this.system.tempRounds,
+      crystalId: crystal.id, crystalCharges: 1, abilityUses: o.might ? 1 : 0
+    };
 
-    const baseThreshold = s.attributes.zg.eff;
     const notes = [...resolved.notes];
     if (!perTargetRolls && o.melee === "own") notes.push(t("RUUN.Note.ownMelee"));
     if (!perTargetRolls && o.melee === "foreign") notes.push(t("RUUN.Note.foreignMelee"));
 
     const list = targets.length ? targets : (sp.type === "damage" ? [] : [{ actor: this }]);
     const rolls = [], cardRolls = [], entries = [];
-    let main = null, jumpPenalty = 0, jumpContinues = true;
+    let main = null, jumpPenalty = 0;
     const spellTargets = list.slice(0, sp.range === "jump" ? c.targets : list.length);
-    const needsHitRoll = sp.type === "damage" || (sp.type === "buff" && sp.buffValue < 0);
-    const automaticForTarget = tg => sp.type === "heal"
-      || (sp.type === "buff" && sp.buffValue >= 0 && C.isAlly(this, tg.actor))
-      || (!needsHitRoll && !C.isAlly(this, tg.actor));
     const hitResults = [];
     if (perTargetRolls && needsHitRoll) {
       for (const [index, tg] of spellTargets.entries()) {
         const targetNumber = index + 1;
-        if (sp.range === "jump" && !jumpContinues) {
-          entries.push(C.targetEntry(tg.actor, "skipped", { targetNumber }));
-          continue;
-        }
         if (automaticForTarget(tg)) {
           entries.push(C.targetEntry(tg.actor, "auto", { targetNumber }));
           continue;
         }
         const situation = this._meleeSituation(c.ranged, tg);
-        const meleePenalty = situation === "own" ? 4 : situation === "foreign" ? 2 : 0;
-        const difficulty = meleePenalty + halflingMod(tg.actor) + (sp.range === "jump" ? jumpPenalty : 0);
-        const r = await C.rollD20(this, baseThreshold, { modifier: -mod + difficulty });
+        const modifiers = [];
+        if (mod) modifiers.push({ label: t("RUUN.Card.manualModifier"), value: mod });
+        if (situation === "own") modifiers.push({ label: t("RUUN.Card.ownMeleeSource"), value: -4 });
+        if (situation === "foreign") modifiers.push({ label: t("RUUN.Card.foreignMeleeSource"), value: -2 });
+        if (halflingMod(tg.actor)) modifiers.push({ label: t("RUUN.Card.halflingSource"), value: -2 });
+        if (sp.range === "jump" && jumpPenalty) {
+          modifiers.push({ label: t("RUUN.Card.jumpSource"), value: -jumpPenalty });
+        }
+        const modifier = modifiers.reduce((sum, item) => sum + item.value, 0);
+        const r = await C.rollD20(this, baseThreshold, { modifier, modifiers });
         const name = tg.token?.name ?? tg.actor.name;
         rolls.push(r.roll);
         cardRolls.push(C.cardRoll(r, `${targetNumber}. ${name}`));
         hitResults[index] = r;
         main ??= r;
-        const modifierLabel = difficulty
-          ? `${difficulty > 0 ? "+" : ""}${difficulty} ${t("RUUN.Card.rollModifier")}`
-          : "";
-        entries.push(C.targetEntry(tg.actor, r.success ? "hit" : "miss", { targetNumber, modifierLabel }));
+        entries.push(C.targetEntry(tg.actor, r.success ? "hit" : "miss", { targetNumber }));
         if (r.success && sp.range === "jump") jumpPenalty += 2;
-        if (!r.success && sp.range === "jump") jumpContinues = false;
       }
     } else {
       if (needsHitRoll) {
         const target = spellTargets[0];
         const halfPenalty = target ? halflingMod(target.actor) : 0;
         if (halfPenalty) notes.push(t("RUUN.Note.halfling"));
-        const meleePenalty = o.melee === "own" ? 4 : o.melee === "foreign" ? 2 : 0;
-        main = await C.rollD20(this, baseThreshold, { modifier: -mod + meleePenalty + halfPenalty });
+        const modifiers = [];
+        if (mod) modifiers.push({ label: t("RUUN.Card.manualModifier"), value: mod });
+        if (o.melee === "own") modifiers.push({ label: t("RUUN.Card.ownMeleeSource"), value: -4 });
+        if (o.melee === "foreign") modifiers.push({ label: t("RUUN.Card.foreignMeleeSource"), value: -2 });
+        if (halfPenalty) modifiers.push({ label: t("RUUN.Card.halflingSource"), value: -2 });
+        const modifier = modifiers.reduce((sum, item) => sum + item.value, 0);
+        main = await C.rollD20(this, baseThreshold, { modifier, modifiers });
         rolls.push(main.roll);
         cardRolls.push(C.cardRoll(main, t("RUUN.Card.spellRoll")));
       }
@@ -502,9 +572,11 @@ export default class RuunActor extends Actor {
       kind: "spell", title: spell.name, img: spell.img, actorUuid: this.uuid,
       subtitle: `${E(sp.element)} · ${t("RUUN.Card.mpCost", { n: c.cost })} · ${t("RUUN.Card.crystalCharge")}: ${crystal.name}`,
       rolls: cardRolls, effect, targets: entries, numberTargets: true, notes,
+      resourceUndo,
       melee: sp.range === "touch", parryable: sp.type === "damage"
         || (sp.type === "buff" && sp.buffValue < 0)
     };
+    await clearAreaTemplate();
     await C.postCard(card, { rolls, actor: this });
   }
 
@@ -641,12 +713,21 @@ export default class RuunActor extends Actor {
       const have = this.effects.filter(e => e.getFlag("ruun", "buffId"));
       const stale = have.filter(e => !buffs.some(b => b.id === e.getFlag("ruun", "buffId"))).map(e => e.id);
       if (stale.length) await this.deleteEmbeddedDocuments("ActiveEffect", stale);
+      const current = new Map(have.map(effect => [effect.getFlag("ruun", "buffId"), effect]));
+      const updates = buffs.flatMap(buff => {
+        const effect = current.get(buff.id);
+        if (!effect) return [];
+        const attrName = RUUN.derivedBuffKeys.includes(buff.attr) ? t(`RUUN.Derived.${buff.attr}`) : attrLabel(buff.attr);
+        const name = `${buff.label}: ${attrName} ${buff.value > 0 ? "+" : ""}${buff.value} · ${buff.remaining} ${t("RUUN.Sheet.rounds")}`;
+        return effect.name === name ? [] : [{ _id: effect.id, name }];
+      });
+      if (updates.length) await this.updateEmbeddedDocuments("ActiveEffect", updates);
       const missing = buffs.filter(b => !have.some(e => e.getFlag("ruun", "buffId") === b.id));
       if (missing.length) {
         await this.createEmbeddedDocuments("ActiveEffect", missing.map(b => {
           const name = RUUN.derivedBuffKeys.includes(b.attr) ? t(`RUUN.Derived.${b.attr}`) : attrLabel(b.attr);
           return {
-            name: `${b.label}: ${name} ${b.value > 0 ? "+" : ""}${b.value}`,
+            name: `${b.label}: ${name} ${b.value > 0 ? "+" : ""}${b.value} · ${b.remaining} ${t("RUUN.Sheet.rounds")}`,
             img: b.value < 0 ? "icons/svg/downgrade.svg" : "icons/svg/upgrade.svg",
             flags: { ruun: { buffId: b.id } }
           };
@@ -840,15 +921,19 @@ export default class RuunActor extends Actor {
         const d = G.distanceToPoint(this, center);
         if (d !== null && !reachOk(d)) { ui.notifications.warn(t("RUUN.Warn.spellOutOfRange")); return null; }
       }
-      G.flashTemplate(center, c.radius, ELEMENT_COLORS[sp.element], 60000);
+      const clearTemplate = await G.flashTemplate(center, c.radius, ELEMENT_COLORS[sp.element], 60000);
       const harmful = sp.type === "damage" || (sp.type === "buff" && sp.buffValue < 0);
       const disposition = C.dispositionOf(this);
       const inside = G.tokensWithinPoint(center, c.radius, d => !isDead(d.actor) && d.actor !== this
         && (harmful ? C.dispositionOf(d.actor) !== disposition : C.dispositionOf(d.actor) === disposition))
         .map(d => ({ token: d, actor: d.actor }));
-      if (!inside.length) { ui.notifications.warn(t("RUUN.Warn.noTargetsInArea")); return null; }
+      if (!inside.length) {
+        await clearTemplate?.();
+        ui.notifications.warn(t("RUUN.Warn.noTargetsInArea"));
+        return null;
+      }
       notes.push(t("RUUN.Note.area", { n: inside.length, r: c.radius }));
-      return { targets: inside, notes };
+      return { targets: inside, notes, clearTemplate };
     }
     if (!check) return { targets, notes };
     const kept = [];

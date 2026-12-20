@@ -54,10 +54,31 @@ Getestet gegen die API-Dokumentation von Foundry v14 (verified 14.371).
 
 **Zusätzliche Annahmen:** Die Finte kostet eine Reaktion. Flächenzauber haben keine Reichweitenbegrenzung zum Mittelpunkt, weil das Regelwerk dazu nichts sagt. Die Bewegung wird als Luftlinie gemessen. Elf-Finte und Gelegenheitsangriff benötigen eine ausgerüstete Waffe.
 
+## Neu in Version 1.2.0
+- **Zaubervorschau:** Vor dem Wirken werden Kosten, Ziele, Würfelmodus und zielbezogene Trefferwerte inklusive Nahkampfmodifikatoren angezeigt.
+- **Effektdauer:** Buff-/Debuff-Symbole an Tokens zeigen nun auch ihre verbleibenden Runden; die Effekte sind zusätzlich im Kampf-Reiter sichtbar.
+- **Aktion rückgängig:** SL können über die Chatkarte eine ganze Attacke oder einen Zauber zurücknehmen, inklusive angewandter Effekte, Paraden und verbrauchter Ressourcen.
+- **Begegnungen:** SL können Kampfgruppen samt Initiative und temporären Buffs speichern und auf derselben Szene wieder in den Kampf laden.
+- **Chatkarten:** Mehrziel-Aktionen zeigen eine kompakte Treffer-/Anwendungszusammenfassung.
+
+## Neu in Version 1.1.9
+- **Flächenzauber:** Die Radiusvorlage verschwindet direkt nach der Zauberauflösung statt noch bis zum Timeout auf der Karte zu bleiben. Bei Abbruch oder fehlenden Zielen wird sie ebenfalls entfernt.
+
+## Neu in Version 1.1.8
+- **Fernkampf im Nahkampf:** Die Erschwernis wird je Ziel bestimmt: −4 nur, wenn der Angreifer selbst mit genau diesem Ziel im Nahkampf ist; −2, wenn dieses Ziel mit einem Verbündeten des Angreifers kämpft. Andere Flächenziele erhalten dadurch keine pauschale Erschwernis.
+
+## Neu in Version 1.1.7
+- **Übersprungzauber:** Auch nach einem Fehlschlag wird das nächste gewählte Ziel separat geprüft. Nummern erscheinen korrekt über den ausgewählten Tokens.
+- **Wurf-Anzeige:** Chatkarten zeigen Rohwurf, angepassten Wurf, Zielwert und jede Erleichterung/Erschwernis mit Quelle. Erleichterungen stehen mit Plus, Erschwernisse mit Minus.
+
+## Neu in Version 1.1.6
+- **Kampfbeginn:** Fehlende Initiativen werden beim Start der Kampfrunde automatisch gewürfelt; der Combat-Tracker beginnt beim höchsten Wert und führt absteigend fort.
+- **Übersprungzauber:** Nummern der angeklickten Ziele werden direkt auf der Karte angezeigt.
+
 ## Neu in Version 1.1.5
 - **Übersprungzauber:** Jedes Ziel erhält einen eigenen Treffer- und Schadenswurf. Nach jedem erfolgreichen Treffer steigt die Erschwernis für das nächste Ziel um +2; Nahkampf-Erschwernisse werden pro Ziel ermittelt.
 - **Flächenzauber:** Für jedes feindliche Ziel im Radius wird separat auf Treffen gewürfelt; der Schaden wird nur einmal gewürfelt und für alle Treffer verwendet.
-- **Chat-Karte:** Ziele sind nummeriert und Treffer, Fehlschläge und Paraden farblich hervorgehoben. Erschwernisse werden als Zuschlag auf den W20-Wurf angezeigt.
+- **Chat-Karte:** Ziele sind nummeriert und Treffer, Fehlschläge und Paraden farblich hervorgehoben. Erschwernisse werden vom W20-Ergebnis abgezogen, Erleichterungen verringern es.
 
 ## Neu in Version 1.1.1
 - **Schaden nach der Parade:** Angriffe und Zauber würfeln zuerst nur den Treffer. Der Schaden wird erst gewürfelt, nachdem über die Parade entschieden ist (bei Dice So Nice mit Animation). Flächenzauber teilen einen Schadenswurf; Übersprungzauber würfeln pro Ziel eigenen Schaden. Wurde pariert, wird der jeweilige Schaden nicht gewürfelt.

@@ -32,21 +32,26 @@ export const doubleDice = formula => formula.replace(/(\d+)d(\d+)/gi, (m, n, d) 
 
 export const signed = n => (n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`);
 
-/** W20 Roll-Under. Schmerzstufen addieren sich auf den Wurf (nicht bei Schicksalswürfen). */
-export async function rollD20(actor, threshold, { critRange = 1, pain = true, modifier = 0 } = {}) {
+/** W20 Roll-Under. Positive modifiers ease and reduce the result; negative modifiers hinder. */
+export async function rollD20(actor, threshold, { critRange = 1, pain = true, modifier = 0, modifiers = [] } = {}) {
   const p = pain ? (actor.system.derived?.pain ?? 0) : 0;
-  const formula = `1d20${p ? " + @p" : ""}${modifier ? " + @m" : ""}`;
-  const roll = await new Roll(formula, { p, m: modifier }).evaluate();
+  const formula = `1d20${p ? " + @p" : ""}`;
+  const roll = await new Roll(formula, { p }).evaluate();
   const natural = roll.dice[0].results[0].result;
-  const total = roll.total;
+  const total = natural + p - modifier;
   const success = natural === 1 || total <= threshold;
   const crit = success && natural <= critRange;
-  return { roll, natural, pain: p, modifier, total, threshold, success, crit };
+  const sources = [...modifiers];
+  if (p) sources.push({ label: t("RUUN.Card.pain"), value: -p });
+  return { roll, natural, pain: p, modifier, modifiers: sources, total, threshold, success, crit };
 }
 
 export const cardRoll = (r, label) => ({
   label, natural: r.natural, pain: r.pain, modifier: r.modifier ?? 0,
-  modifierLabel: r.modifier ? `${r.modifier > 0 ? "+" : ""}${r.modifier} ${t("RUUN.Card.rollModifier")}` : "",
+  adjusted: r.total, modifiers: (r.modifiers ?? []).filter(m => m.value).map(m => ({
+    label: m.label, value: m.value,
+    display: `${m.value > 0 ? "+" : "−"}${Math.abs(m.value)} ${t(m.value > 0 ? "RUUN.Card.ease" : "RUUN.Card.difficulty")}`
+  })),
   total: r.total, threshold: r.threshold, success: r.success, crit: r.crit
 });
 
@@ -103,7 +108,7 @@ function decorate(card) {
     tg.statusLabel = tg.applied ? (tg.appliedText || t("RUUN.Card.applied"))
       : tg.parried ? t("RUUN.Card.parried") : t(labels[tg.outcome] ?? "RUUN.Card.hit");
     tg.cls = tg.applied ? "applied" : tg.parried ? "parried" : tg.outcome;
-    const live = !tg.applied && !tg.parried && ["hit", "auto"].includes(tg.outcome) && !!tg.resolvedEffect;
+    const live = !c.actionUndone && !tg.applied && !tg.parried && ["hit", "auto"].includes(tg.outcome) && !!tg.resolvedEffect;
     tg.showApply = live;
     const eff = tg.resolvedEffect;
     if (eff) eff.pending = eff.type === "damage" && (eff.total === null || eff.total === undefined);
@@ -113,8 +118,16 @@ function decorate(card) {
     tg.showEffect = !!tg.resolvedEffect;
     tg.showUndo = !!tg.applied && !!tg.undo;
     if (tg.undone && !tg.applied && !tg.parried) tg.statusLabel = t("RUUN.Card.undone");
+    if (c.actionUndone && ["hit", "auto"].includes(tg.outcome)) tg.statusLabel = t("RUUN.Card.undone");
   });
   c.anyApply = !!c.targets?.some(tg => tg.showApply);
+  c.showActionUndo = !!c.resourceUndo && !c.actionUndone;
+  if (c.targets?.length) {
+    const hits = c.targets.filter(tg => ["hit", "auto"].includes(tg.outcome)).length;
+    const misses = c.targets.filter(tg => tg.outcome === "miss").length;
+    const applied = c.targets.filter(tg => tg.applied).length;
+    c.targetSummary = t("RUUN.Card.targetSummary", { total: c.targets.length, hits, misses, applied });
+  }
   c.showRetry = !!c.retry && !c.retry.used;
   return c;
 }
@@ -176,6 +189,7 @@ async function onCardAction(ev, message) {
   try {
     if (action === "apply") return await requestGM({ action: "apply", messageId: message.id, index });
     if (action === "undo") return await requestGM({ action: "undo", messageId: message.id, index });
+    if (action === "undoAction") return await requestGM({ action: "undoAction", messageId: message.id });
     if (action === "applyAll") {
       const d = decorate(card);
       for (const tg of d.targets) if (tg.showApply) await requestGM({ action: "apply", messageId: message.id, index: tg.index });
@@ -270,6 +284,75 @@ const handlers = {
     tg.undone = true;
     tg.undo = null;
     tg.appliedText = "";
+    await updateCard(message, card);
+  },
+
+  async undoAction({ messageId }) {
+    if (!game.user.isActiveGM) return;
+    const message = await getMessage(messageId);
+    if (!message) return;
+    const card = foundry.utils.deepClone(message.flags.ruun.card);
+    const resources = card.resourceUndo;
+    if (!resources || card.actionUndone) return;
+
+    const source = await resolveActor(resources.actorUuid);
+    if (!source) return ui.notifications.warn(t("RUUN.Warn.actorNotFound"));
+    const crystal = resources.crystalId ? source.items.get(resources.crystalId) : null;
+    if (resources.crystalId && resources.crystalCharges && !crystal) {
+      return ui.notifications.warn(t("RUUN.Warn.crystalNotFound"));
+    }
+    const reversible = (card.targets ?? []).filter(tg => (tg.applied && tg.undo) || tg.parryResourceUndo);
+    const actors = await Promise.all(reversible.map(tg => resolveActor(tg.actorUuid)));
+    if (actors.some(actor => !actor)) return ui.notifications.warn(t("RUUN.Warn.actorNotFound"));
+    for (const [tg, actor] of reversible.map((target, index) => [target, actors[index]]).reverse()) {
+      if (tg.applied && tg.undo) {
+        await actor.undoApplied(tg.undo);
+        tg.applied = false;
+        tg.undone = true;
+        tg.undo = null;
+        tg.appliedText = "";
+      }
+      const parryResources = tg.parryResourceUndo;
+      if (parryResources) {
+        const updates = {};
+        if (parryResources.reactions) {
+          updates["system.reactions.value"] = Math.min(
+            actor.system.reactions.max, actor.system.reactions.value + parryResources.reactions
+          );
+        }
+        if (parryResources.abilityUses) {
+          updates["system.abilityUsed"] = Math.max(0, actor.system.abilityUsed - parryResources.abilityUses);
+        }
+        if (Object.keys(updates).length) await actor.update(updates);
+        tg.parried = false;
+        tg.parryTried = false;
+        tg.parryResourceUndo = null;
+      }
+    }
+
+    const updates = {};
+    if (resources.actionKind) {
+      const resource = source.system[resources.actionKind];
+      updates[`system.${resources.actionKind}.value`] = Math.min(resource.max, resource.value + 1);
+    }
+    const tempMpExpired = resources.mpTemp && resources.tempRounds > 0 && source.system.tempRounds <= 0;
+    if (resources.mpTemp && !tempMpExpired) {
+      updates["system.mp.temp"] = source.system.mp.temp + resources.mpTemp;
+    }
+    const mpRefund = (resources.mpValue ?? 0) + (tempMpExpired ? resources.mpTemp : 0);
+    if (mpRefund) {
+      updates["system.mp.value"] = Math.min(source.system.mp.max, source.system.mp.value + mpRefund);
+    }
+    if (resources.abilityUses) {
+      updates["system.abilityUsed"] = Math.max(0, source.system.abilityUsed - resources.abilityUses);
+    }
+    if (Object.keys(updates).length) await source.update(updates);
+    if (crystal && resources.crystalCharges) {
+      await crystal.update({
+        "system.charges": Math.min(crystal.system.maxCharges, crystal.system.charges + resources.crystalCharges)
+      });
+    }
+    card.actionUndone = true;
     await updateCard(message, card);
   },
 

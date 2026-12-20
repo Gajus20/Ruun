@@ -2,7 +2,7 @@
   "id": "ruun",
   "title": "Ruun",
   "description": "Das Ruun Regelwerk (Version 7) für Foundry VTT: automatisierte Charakterbögen, Proben, Kampf, Zauber-Baukasten und Rasten.",
-  "version": "1.1.5",
+  "version": "1.2.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"

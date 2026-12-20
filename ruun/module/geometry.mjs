@@ -3,8 +3,37 @@
 import { t } from "./config.mjs";
 
 const unit = () => canvas.grid?.distance || 1;
+const targetMarkers = new Map();
+let targetMarkerTimer = null;
 
 export const sceneReady = () => !!(canvas?.ready && canvas.scene);
+
+function clearTargetMarkers() {
+  clearTimeout(targetMarkerTimer);
+  targetMarkerTimer = null;
+  for (const [token, marker] of targetMarkers) {
+    marker.parent?.removeChild(marker);
+    marker.destroy();
+  }
+  targetMarkers.clear();
+}
+
+function showTargetNumber(token, number) {
+  const marker = new PIXI.Text(String(number), {
+    fontFamily: "Arial",
+    fontSize: 24,
+    fontWeight: "bold",
+    fill: "#ffffff",
+    stroke: "#111111",
+    strokeThickness: 5
+  });
+  marker.anchor.set(0.5);
+  marker.position.set(token.w / 2, -10);
+  marker.zIndex = 1000;
+  marker.eventMode = "none";
+  token.addChild(marker);
+  targetMarkers.set(token, marker);
+}
 
 /** Token-Dokument eines Akteurs auf der aktuellen Szene. */
 export function tokenDocOf(actor) {
@@ -53,6 +82,7 @@ function pickCanvas({ kind, max = 1, prompt }) {
     ui.notifications.warn(t("RUUN.Warn.canvasUnavailable"));
     return Promise.resolve(null);
   }
+  clearTargetMarkers();
   ui.notifications.info(prompt);
   return new Promise(resolve => {
     const selected = [];
@@ -64,6 +94,7 @@ function pickCanvas({ kind, max = 1, prompt }) {
       if (kind === "single") return finish(target);
       if (selected.some(entry => entry.token.id === target.token.id) || selected.length >= max) return;
       selected.push(target);
+      showTargetNumber(token, selected.length);
       ui.notifications.info(t("RUUN.Dialog.selectedTargetCount", {
         n: selected.length, name: target.token.name ?? target.actor.name, max
       }));
@@ -76,6 +107,11 @@ function pickCanvas({ kind, max = 1, prompt }) {
       view?.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
       Hooks.off("canvasTearDown", onTearDown);
+      if (kind === "sequence" && selected.length) {
+        targetMarkerTimer = setTimeout(clearTargetMarkers, 30000);
+      } else {
+        clearTargetMarkers();
+      }
       resolve(value);
     };
     const onTearDown = () => finish(null);
@@ -157,7 +193,11 @@ export async function flashTemplate(center, radius, color = "#78a6d8", ms = 4000
       t: "circle", user: game.user.id, x: center.x, y: center.y, distance: radius, direction: 0,
       fillColor: color, borderColor: "#ffffff"
     }]);
-    setTimeout(() => doc?.delete().catch(() => {}), ms);
+    const timer = setTimeout(() => doc?.delete().catch(() => {}), ms);
+    return async () => {
+      clearTimeout(timer);
+      if (doc?.parent) await doc.delete();
+    };
   } catch (err) {
     console.warn("Ruun | Vorlage konnte nicht angezeigt werden", err);
   }

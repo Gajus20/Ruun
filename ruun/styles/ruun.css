@@ -94,6 +94,17 @@
 .ruun-card .rc-targets li.skipped .rc-status { color: var(--r-lp); }
 .ruun-card .rc-targets li.parried .rc-status { color: var(--r-ok); }
 .ruun-card .rc-target-mod { color: var(--r-warn); font-size: .9em; }
+.ruun-card .rc-roll-details { display: flex; flex-basis: 100%; gap: .25rem .7rem; flex-wrap: wrap; color: var(--r-dim); font-size: .9em; }
+.ruun-card .rc-target-summary { padding: .3rem .5rem; margin-bottom: .3rem; border-radius: 5px; background: var(--r-raise); color: var(--r-dim); font-size: .9em; }
+.ruun-card .rc-action-undo { width: 100% !important; margin-top: .25rem; }
+.ruun-spell-preview { padding: .5rem; margin-bottom: .5rem; border: 1px solid var(--r-line); border-radius: 6px; background: var(--r-panel); }
+.ruun-spell-preview p { margin: 0 0 .35rem; font-weight: 600; }
+.ruun-spell-preview ul { margin: 0 0 .35rem; padding-left: 1.25rem; }
+.ruun-spell-preview li { display: flex; justify-content: space-between; gap: .5rem; }
+.ruun-spell-preview li span,
+.ruun-spell-preview small { color: var(--r-dim); }
+.ruun-encounter-controls { display: flex; flex-wrap: wrap; gap: .25rem; margin-left: .5rem; }
+.ruun-encounter-controls button { white-space: nowrap; background: var(--r-raise); border: 1px solid var(--r-line); color: var(--r-text); border-radius: 5px; cursor: pointer; padding: .2rem .45rem; }
 
 /* ---------- Kampf-Tracker ---------- */.ruun-pips { display: flex; gap: 4px; align-items: center; margin-top: 2px; }.ruun-pips .pip { width: 11px; height: 11px; border-width: 2px; }.ruun-pips .pip.reaction { width: 9px; height: 9px; }.ruun-pips .pip.reaction:first-of-type { margin-left: 8px; }
 

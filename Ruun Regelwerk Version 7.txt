@@ -189,7 +189,9 @@ ZAUBER-BAUKASTEN (Stelle Zauber aus 4 Bausteinen zusammen):
    - Eisen, Natur, Licht, Sturm  -> 2 Mana
 
 2. Typus wählen:
-   - Buff / Debuff: 0 Mana (Dauer: 2 Runden. Modifiziert einen Wert (wird durch die Eigenschaft gewählt) um max. ±2. Mit DM abzusprechen.)
+   - Buff / Debuff: 0 Mana (Dauer: 2 Runden. Modifiziert einen Wert um +1 o. -1 bei den Elementen Wasser, Erde, Feuer Luft
+                           oder um +2 o. -2 bei den Elementen Eisen, Natur, Licht, Sturm (wird durch die Eigenschaft gewählt)
+                           und muss mit dem Dm abgesprochen werden
    - Heilung:       2 Mana
      * Standard-Elemente:  1D6 Heilung
      * Starke Elemente:    1D6+2 Heilung

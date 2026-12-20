@@ -33,18 +33,21 @@ export const doubleDice = formula => formula.replace(/(\d+)d(\d+)/gi, (m, n, d) 
 export const signed = n => (n < 0 ? `− ${Math.abs(n)}` : `+ ${n}`);
 
 /** W20 Roll-Under. Schmerzstufen addieren sich auf den Wurf (nicht bei Schicksalswürfen). */
-export async function rollD20(actor, threshold, { critRange = 1, pain = true } = {}) {
+export async function rollD20(actor, threshold, { critRange = 1, pain = true, modifier = 0 } = {}) {
   const p = pain ? (actor.system.derived?.pain ?? 0) : 0;
-  const roll = await new Roll(p ? "1d20 + @p" : "1d20", { p }).evaluate();
+  const formula = `1d20${p ? " + @p" : ""}${modifier ? " + @m" : ""}`;
+  const roll = await new Roll(formula, { p, m: modifier }).evaluate();
   const natural = roll.dice[0].results[0].result;
   const total = roll.total;
   const success = natural === 1 || total <= threshold;
   const crit = success && natural <= critRange;
-  return { roll, natural, pain: p, total, threshold, success, crit };
+  return { roll, natural, pain: p, modifier, total, threshold, success, crit };
 }
 
 export const cardRoll = (r, label) => ({
-  label, natural: r.natural, pain: r.pain, total: r.total, threshold: r.threshold, success: r.success, crit: r.crit
+  label, natural: r.natural, pain: r.pain, modifier: r.modifier ?? 0,
+  modifierLabel: r.modifier ? `${r.modifier > 0 ? "+" : ""}${r.modifier} ${t("RUUN.Card.rollModifier")}` : "",
+  total: r.total, threshold: r.threshold, success: r.success, crit: r.crit
 });
 
 export function targetEntry(actor, outcome, extra = {}) {
@@ -91,20 +94,25 @@ function decorate(card) {
     r.resultLabel = r.crit ? t("RUUN.Card.crit") : r.success ? t("RUUN.Card.success") : t("RUUN.Card.fail");
     r.cls = r.crit ? "crit" : r.success ? "ok" : "fail";
   }
+  if (c.effect) c.effect.pending = c.effect.type === "damage" && (c.effect.total === null || c.effect.total === undefined);
   const labels = { hit: "RUUN.Card.hit", miss: "RUUN.Card.miss", auto: "RUUN.Card.auto", skipped: "RUUN.Card.skipped" };
   c.targets?.forEach((tg, i) => {
     tg.index = i;
+    if (c.numberTargets && tg.targetNumber === undefined) tg.targetNumber = i + 1;
     tg.resolvedEffect = tg.effect ?? c.effect;
     tg.statusLabel = tg.applied ? (tg.appliedText || t("RUUN.Card.applied"))
       : tg.parried ? t("RUUN.Card.parried") : t(labels[tg.outcome] ?? "RUUN.Card.hit");
     tg.cls = tg.applied ? "applied" : tg.parried ? "parried" : tg.outcome;
     const live = !tg.applied && !tg.parried && ["hit", "auto"].includes(tg.outcome) && !!tg.resolvedEffect;
     tg.showApply = live;
-    const parryableEffect = tg.resolvedEffect.type === "damage"
-      || (tg.resolvedEffect.type === "buff" && tg.resolvedEffect.value < 0);
+    const eff = tg.resolvedEffect;
+    if (eff) eff.pending = eff.type === "damage" && (eff.total === null || eff.total === undefined);
+    const parryableEffect = !!eff && (eff.type === "damage" || (eff.type === "buff" && eff.value < 0));
     tg.showParry = live && parryableEffect && tg.outcome === "hit" && tg.canParry
       && !tg.parryTried && c.parryable;
     tg.showEffect = !!tg.resolvedEffect;
+    tg.showUndo = !!tg.applied && !!tg.undo;
+    if (tg.undone && !tg.applied && !tg.parried) tg.statusLabel = t("RUUN.Card.undone");
   });
   c.anyApply = !!c.targets?.some(tg => tg.showApply);
   c.showRetry = !!c.retry && !c.retry.used;
@@ -121,13 +129,7 @@ export async function postCard(card, { rolls = [], actor = null, auto = true } =
   const message = await ChatMessage.create({
     content, rolls, speaker: ChatMessage.getSpeaker({ actor }), flags: { ruun: { card } }
   });
-  if (auto && card.targets?.some(tg => tg.effect || card.effect) && game.settings.get("ruun", "autoApply")) {
-    const d = decorate(card);
-    for (const tg of d.targets) {
-      const instant = tg.showApply && (tg.outcome === "auto" || !tg.canParry || !card.parryable);
-      if (instant) await requestGM({ action: "apply", messageId: message.id, index: tg.index });
-    }
-  }
+  if (auto) await autoResolve(message, card);
   return message;
 }
 
@@ -140,7 +142,11 @@ async function updateCard(message, card) {
 
 export function registerChat() {
   Hooks.on("renderChatMessageHTML", onRenderMessage);
-  game.socket.on(SOCKET, payload => { if (game.user.isActiveGM) runGM(payload); });
+  game.socket.on(SOCKET, payload => {
+    const handler = socketHandlers[payload.action];
+    if (handler) return handler(payload);
+    if (game.user.isActiveGM) runGM(payload);
+  });
 }
 
 function onRenderMessage(message, html) {
@@ -169,6 +175,7 @@ async function onCardAction(ev, message) {
   btn.disabled = true;
   try {
     if (action === "apply") return await requestGM({ action: "apply", messageId: message.id, index });
+    if (action === "undo") return await requestGM({ action: "undo", messageId: message.id, index });
     if (action === "applyAll") {
       const d = decorate(card);
       for (const tg of d.targets) if (tg.showApply) await requestGM({ action: "apply", messageId: message.id, index: tg.index });
@@ -230,6 +237,8 @@ const handlers = {
     if (!tg || tg.applied || tg.parried || !e) return;
     const actor = await resolveActor(tg.actorUuid);
     if (!actor) return;
+    // Erst jetzt, nach der Entscheidung über die Parade, wird der Schaden gewürfelt.
+    if (e.type === "damage" && (e.total === null || e.total === undefined)) await rollPending(e);
     let res;
     if (e.type === "damage") {
       res = await actor.applyDamage({
@@ -241,7 +250,26 @@ const handlers = {
       res = await actor.addBuff({ label: card.title, attr: e.attr, value: e.value, remaining: 2 });
     }
     tg.applied = true;
+    tg.undone = false;
     tg.appliedText = res?.summary ?? "";
+    tg.undo = res?.before ?? null;
+    await updateCard(message, card);
+    Hooks.callAll("ruunApplied", { message, card, index, actor, effect: e, result: res });
+  },
+
+  async undo({ messageId, index }) {
+    const message = await getMessage(messageId);
+    if (!message) return;
+    const card = foundry.utils.deepClone(message.flags.ruun.card);
+    const tg = card.targets?.[index];
+    if (!tg?.applied || !tg.undo) return;
+    const actor = await resolveActor(tg.actorUuid);
+    if (!actor) return;
+    await actor.undoApplied(tg.undo);
+    tg.applied = false;
+    tg.undone = true;
+    tg.undo = null;
+    tg.appliedText = "";
     await updateCard(message, card);
   },
 
@@ -253,3 +281,150 @@ const handlers = {
     await updateCard(message, card);
   }
 };
+
+
+/* ===================== Abfragen, Reaktionen, Anzeige am Ziel ===================== */
+
+const socketHandlers = {};
+const reactions = {};
+const pending = new Map();
+
+export const onSocket = (action, fn) => { socketHandlers[action] = fn; };
+export const registerReaction = (kind, fn) => { reactions[kind] = fn; };
+
+/** Spieler, der das Ziel steuert (sonst der aktive SL). */
+export function ownerOf(actor) {
+  const player = game.users.find(u => u.active && !u.isGM && actor.testUserPermission(u, "OWNER"));
+  return player ?? game.users.activeGM;
+}
+
+/** Ja/Nein-Frage ohne Zeitlimit. Schließen des Fensters zählt als "Nein". */
+export async function askLocal({ title, content, yes, no, icon = "fa-solid fa-check" }) {
+  const r = await DialogV2.wait({
+    window: { title }, content, rejectClose: false,
+    buttons: [
+      { action: "yes", label: yes, icon, default: true, callback: () => true },
+      { action: "no", label: no, callback: () => false }
+    ]
+  });
+  return r === true;
+}
+
+/** Auswahl zwischen mehreren Möglichkeiten (z. B. Waffen). Gibt die id oder null zurück. */
+export async function askChoice({ title, content, choices, no }) {
+  const r = await DialogV2.wait({
+    window: { title }, content, rejectClose: false,
+    buttons: [
+      ...choices.map((c, i) => ({ action: `c${i}`, label: c.label, default: i === 0, callback: () => c.id })),
+      { action: "no", label: no, callback: () => null }
+    ]
+  });
+  return r ?? null;
+}
+
+/** Stellt einem bestimmten Benutzer eine Ja/Nein-Frage (auch über das Netzwerk). */
+export async function askUser(user, spec) {
+  if (!user) return false;
+  if (user.id === game.user.id) return askLocal(spec);
+  return new Promise(resolve => {
+    const id = foundry.utils.randomID();
+    pending.set(id, resolve);
+    game.socket.emit(SOCKET, { action: "ask", id, userId: user.id, from: game.user.id, spec });
+  });
+}
+onSocket("ask", async p => {
+  if (p.userId !== game.user.id) return;
+  const value = await askLocal(p.spec);
+  game.socket.emit(SOCKET, { action: "answer", id: p.id, to: p.from, value });
+});
+onSocket("answer", p => {
+  if (p.to !== game.user.id) return;
+  pending.get(p.id)?.(!!p.value);
+  pending.delete(p.id);
+});
+
+/** Reaktion beim Besitzer auslösen (lokal oder per Socket). */
+export async function promptReaction(user, payload) {
+  if (!user) return;
+  if (user.id === game.user.id) return reactions[payload.kind]?.(payload);
+  game.socket.emit(SOCKET, { action: "reaction", userId: user.id, ...payload });
+}
+onSocket("reaction", p => { if (p.userId === game.user.id) return reactions[p.kind]?.(p); });
+
+/** Wendet Wirkungen sofort an. Parierfähige Ziele werden vorher nach einer Parade gefragt (ohne Zeitlimit). */
+async function autoResolve(message, card) {
+  if (game.settings.get("ruun", "autoApply")) {
+    const prompt = game.settings.get("ruun", "parryPrompt");
+    for (const tg of decorate(card).targets) {
+      if (!tg.showApply) continue;
+      const apply = () => requestGM({ action: "apply", messageId: message.id, index: tg.index });
+      if (!tg.showParry) { await apply(); continue; }
+      if (!prompt) continue;
+      const actor = await resolveActor(tg.actorUuid);
+      const owner = actor ? ownerOf(actor) : null;
+      const noReaction = actor?.combatant && actor.system.reactions.value <= 0;
+      if (!owner || noReaction) { await apply(); continue; }
+      await promptReaction(owner, {
+        kind: "parry", messageId: message.id, index: tg.index, actorUuid: tg.actorUuid, source: card.title
+      });
+    }
+  }
+  Hooks.callAll("ruunCardPosted", message, card);
+}
+
+registerReaction("parry", async ({ messageId, index, actorUuid, source }) => {
+  const actor = await resolveActor(actorUuid);
+  if (actor) {
+    const yes = await askLocal({
+      title: t("RUUN.Combat.parry"),
+      content: `<p>${t("RUUN.Dialog.parryPrompt", { name: actor.name, source })}</p><p class="hint">${t("RUUN.Dialog.parryValue", { pa: actor.system.derived.parade })}</p>`,
+      yes: t("RUUN.Combat.parry"), no: t("RUUN.Dialog.noParry"), icon: "fa-solid fa-shield-halved"
+    });
+    if (yes) {
+      const ok = await actor.parry({ messageId, index, prompted: true });
+      if (!ok && actor.system.volk === "mensch" && actor.system.derived.abilityLeft > 0) {
+        const again = await askLocal({
+          title: t("RUUN.Ability.mensch.title"), content: `<p>${t("RUUN.Dialog.retryPrompt")}</p>`,
+          yes: t("RUUN.Ability.mensch.retry"), no: t("RUUN.Dialog.noParry"), icon: "fa-solid fa-rotate-right"
+        });
+        if (again) {
+          await actor.update({ "system.abilityUsed": actor.system.abilityUsed + 1 });
+          await actor.parry({ messageId, index, retry: true, prompted: true });
+        }
+      }
+    }
+  }
+  await requestGM({ action: "apply", messageId, index });
+});
+
+/* ---- Anzeige am Token: schwebender Text für alle Spieler ---- */
+
+const FLOAT_COLORS = { damage: "#ff6b63", heal: "#6fe0a0", buff: "#7fb5ff", debuff: "#e0a050" };
+
+export function showFloat(uuid, text, kind) {
+  if (!canvas?.ready) return;
+  let actor;
+  try { actor = fromUuidSync(uuid); } catch { return; }
+  actor = actor?.actor ?? actor;
+  for (const token of actor?.getActiveTokens?.() ?? []) {
+    canvas.interface.createScrollingText(token.center, text, {
+      anchor: CONST.TEXT_ANCHOR_POINTS.TOP, fill: FLOAT_COLORS[kind] ?? "#ffffff",
+      stroke: "#000000", strokeThickness: 5, fontSize: 38, jitter: 0.25
+    });
+  }
+}
+onSocket("float", p => showFloat(p.uuid, p.text, p.kind));
+
+export function floatText(actor, text, kind) {
+  showFloat(actor.uuid, text, kind);
+  game.socket.emit(SOCKET, { action: "float", uuid: actor.uuid, text, kind });
+}
+
+
+/** Würfelt den Schaden einer Karte (mit Dice So Nice, falls vorhanden). Gemeinsame Effekte werden nur einmal gewürfelt. */
+async function rollPending(effect) {
+  const roll = await new Roll(effect.formula).evaluate();
+  effect.total = Math.max(0, roll.total);
+  effect.breakdown = roll.result;
+  try { await game.dice3d?.showForRoll(roll, game.user, true); } catch (err) { console.warn("Ruun | Dice So Nice", err); }
+}

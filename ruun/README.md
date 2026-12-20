@@ -9,11 +9,13 @@ Getestet gegen die API-Dokumentation von Foundry v14 (verified 14.371).
 3. Unter *Einstellungen > Systemeinstellungen* lassen sich die Automatisierungen an- und ausschalten.
 
 ## Bedienung in Kürze
+- **Angriffe und Zauber:** Aktion oder Makro starten und anschließend das Ziel mit Linksklick auf der Karte auswählen. Flächenzauber platzierst du per Linksklick; nach Bestätigung werden alle passenden Ziele im Kreisbereich ermittelt. Beim Übersprung klickst du die Ziele in Reihenfolge an und bestätigst mit Enter; Escape bricht die Auswahl ab. Fernkampfangriffe erkennen Nahkampf-Erschwernisse auch dann, wenn Reichweitenprüfung ausgeschaltet ist.
+- Beim Start einer Kampfrunde werden Initiativwerte für alle Kampfteilnehmer ohne bestehenden Wert automatisch ausgewürfelt.
 - **Eigenschaft anklicken** = Probe (W20, höchstens Wert). Mehrfachprobe mit bis zu 3 Würfeln über den Button darunter.
 - **Ziele anvisieren (T)**, dann *Angriff* oder *Zaubern*. Treffer, Schaden, Kritisch, Resistenz und Rüstung/Volk werden berechnet.
 - Zauber verbrauchen ihre Manakosten und eine Ladung des ausgewählten Manakristalls. Ohne Ziel, genügend Mana oder Kristallladung kann nicht gezaubert werden.
-- Über das Makro-Symbol neben Waffen und Zaubern lassen sich passende Makros direkt dem ersten freien Schnellleisten-Slot der aktuellen Seite zuweisen.
-- Auf der Chat-Karte: *Parieren* (Spieler des Ziels), *Anwenden* (Spielleiter, bei Gegnern ohne Parade automatisch).
+- **Schnellleiste:** Waffen und Zauber lassen sich per Drag & Drop auf die Schnellleiste ziehen, über das Lesezeichen-Symbol in den ersten freien Slot der aktuellen Seite legen oder mit dem Knopf in der Überschrift alle auf einmal ablegen.
+- Treffer wirken **sofort** auf das anvisierte Ziel (Schaden, Heilung, Buff, Debuff). Ist das Ziel parierfähig, fragt ein Dialog beim Besitzer nach der Parade (ohne Zeitlimit), danach wird automatisch angewendet. Auf der Chat-Karte gibt es zusätzlich *Anwenden* und *Rückgängig* für die Spielleitung.
 - **Zauber-Baukasten** im Reiter Magie: Element, Typus, Reichweite, Eigenschaften; Kosten werden live berechnet.
 - Bei Heilungs- und Schadenszaubern kann jede Eigenschaft optional einen zusätzlichen W6 beitragen; Eigenschaften mit Zusatzwürfeln benötigen die Genehmigung des Spielleiters.
 - Leichte und mittlere Waffen können im Gegenstandsbogen für den Zwei-Waffen-Kampf aktiviert werden. Ist die geführte Waffe dafür freigegeben und eine zweite leichte oder mittlere Waffe ausgerüstet, würfelt der Angriff (auch über ein Makro) mit einer Aktion beide Trefferwürfe gemeinsam auf einer Chat-Karte – auch wenn der erste verfehlt. Der zweite hat −2 auf den Trefferwurf und verursacht nur den Waffenwürfel-Schaden; jeder Treffer wird unabhängig nach den normalen Kampfeinstellungen angewendet.
@@ -28,6 +30,47 @@ Getestet gegen die API-Dokumentation von Foundry v14 (verified 14.371).
 - Natürliche 1 gilt immer als kritischer Erfolg (und Erfolg); Schmerzstufen addieren sich auf den W20.
 - Kritischer Treffer verdoppelt nur Würfel, keine festen Zahlen (auch nicht das „+3“ der Waffe).
 - Fern-/Zauberangriff im eigenen Nahkampf −4, in fremden Nahkampf −2 (gilt für TN, TF und ZG; kein Halbieren).
-- Parade nur gegen Waffenangriffe (Option: auch gegen Zauber).
 - Attributsgrenzen: Stufe 1 max. 15, danach max. 20, auf Stufe 10 eine Eigenschaft bis 22.
-- Buffs/Debuffs laufen als eigene Liste am Charakter (2 Runden) und nutzen nicht die Active Effects.
+- Buffs/Debuffs laufen als eigene Liste am Charakter. Am Token erscheinen sie als reine Anzeige-Symbole ohne Spielwirkung (die Werte rechnet das System selbst).
+
+## Neu in Version 1.1.0
+**Fehlerbehebungen:** Verfehlte Angriffe und Zauber erzeugen wieder eine Chat-Karte. Der Schnellleisten-Knopf findet freie Slots. Der fehlende Text im Zauberdialog ist ergänzt. Der Start-Hook ist abgesichert, alte NSC-Typen werden beim Laden migriert.
+
+**Regeln:**
+- Kein Wert kann durch Buffs oder Debuffs um mehr als +2 verbessert oder −2 verringert werden (gilt für die Summe aller Effekte auf einen Wert).
+- Alle Buffs, Debuffs und das Drachenblut halten 2 Kampfrunden und verschwinden dann. Sie enden außerdem bei jeder Rast und am Ende des Kampfes.
+- Stur hebt nur aktuell wirkende negative Effekte auf und verhindert keine neuen.
+
+**Automatisierung** (einzeln in den Systemeinstellungen abschaltbar):
+- **Anzeige am Ziel:** Schaden, Heilung und Buffs erscheinen als schwebende Zahl über dem Token (für alle sichtbar). Buffs/Debuffs und Schmerzstufen zeigen ein Symbol am Token.
+- **Rückgängig-Knopf** auf der Chat-Karte (Schaden, Heilung, Buff).
+- **Reichweiten:** Nahkampf 1 m, Fernkampf 100 m, Zauber 50 m je Stufe, Übersprung 2 m. Außer Reichweite wird nicht gewürfelt. Voraussetzung: 1 Feld = 1 m.
+- **Nahkampf-Lage:** −4 (Schütze im Nahkampf) und −2 (Ziel im fremden Nahkampf) werden aus den Token-Abständen vorgeschlagen und lassen sich im Dialog ändern. Der Halbling erkennt Verbündete in Reichweite selbst (das Häkchen im Bogen gilt nur ohne Token).
+- **Flächenzauber:** Der Radius wird kurz als Vorlage angezeigt, alle Tokens darin werden Ziel (Mittelpunkt: Zaubernder oder erstes Ziel).
+- **Gelegenheitsangriffe:** Verlässt ein Token im Kampf die Nahkampfreichweite eines Gegners, bekommt dieser den Angriff angeboten (Elfen ausgenommen, kostet die Reaktion).
+- **Bewegung:** Meter pro Runde werden gezählt (10 m frei, 20 m mit Sprint). Bei Überschreitung wird der Sprint angeboten.
+- **Völker:** Elf-Finte nach einem Fehlangriff gegen ihn, Tiefling-Vergeltungsfeuer nach einem Treffer, Glückspilz-Abfrage beim Spieler selbst.
+- **Standardinhalte:** Beim ersten Start (und über den Knopf im Gegenstands-Verzeichnis) lassen sich Standardwaffen, -rüstungen, -schilde, Manakristalle, Beispielzauber, die Tabelle „Schlimme Dinge“ und Makros (Parade, Probe, Rasten …) anlegen. Sie landen als Welt-Inhalte im Ordner „Ruun Standard“, nicht in einem Kompendium.
+
+**Zusätzliche Annahmen:** Die Finte kostet eine Reaktion. Flächenzauber haben keine Reichweitenbegrenzung zum Mittelpunkt, weil das Regelwerk dazu nichts sagt. Die Bewegung wird als Luftlinie gemessen. Elf-Finte und Gelegenheitsangriff benötigen eine ausgerüstete Waffe.
+
+## Neu in Version 1.1.5
+- **Übersprungzauber:** Jedes Ziel erhält einen eigenen Treffer- und Schadenswurf. Nach jedem erfolgreichen Treffer steigt die Erschwernis für das nächste Ziel um +2; Nahkampf-Erschwernisse werden pro Ziel ermittelt.
+- **Flächenzauber:** Für jedes feindliche Ziel im Radius wird separat auf Treffen gewürfelt; der Schaden wird nur einmal gewürfelt und für alle Treffer verwendet.
+- **Chat-Karte:** Ziele sind nummeriert und Treffer, Fehlschläge und Paraden farblich hervorgehoben. Erschwernisse werden als Zuschlag auf den W20-Wurf angezeigt.
+
+## Neu in Version 1.1.1
+- **Schaden nach der Parade:** Angriffe und Zauber würfeln zuerst nur den Treffer. Der Schaden wird erst gewürfelt, nachdem über die Parade entschieden ist (bei Dice So Nice mit Animation). Flächenzauber teilen einen Schadenswurf; Übersprungzauber würfeln pro Ziel eigenen Schaden. Wurde pariert, wird der jeweilige Schaden nicht gewürfelt.
+- **Fläche und Übersprung als Nahkampf oder Fernkampf:** Im Baukasten und im Zauberbogen gibt es dafür ein Häkchen. Fernkampf kostet zusätzlich 2 MP je 50 m Reichweite. Die Reichweite gilt dann für das erste Ziel bzw. den Mittelpunkt, die Nahkampf-Lage (−4/−2) wird wie bei Fernkampf berücksichtigt.
+- **Reihenfolge beim Übersprung:** Im Zauberdialog legst du fest, auf welches Ziel der Zauber zuerst springt (1 = zuerst). Ziele ohne Position werden nicht getroffen.
+- **Verträglichkeit mit anderen Add-ons:** Alle Stilregeln des Systems sind jetzt auf Ruun-Fenster begrenzt und greifen nicht mehr in Oberflächen anderer Module ein. Die Registrierung des nicht mehr vorhandenen Typs „npc“ ist entfernt.
+
+## Hinweise zu anderen Add-ons
+- Ruun-Daten für Add-ons, die einen Attributpfad abfragen: Lebenspunkte `system.lp.value` / `system.lp.max` (temporär `system.lp.temp`), Manapunkte `system.mp.value` / `system.mp.max`. Eine Bewegungsgeschwindigkeit gibt es nicht als Wert (10 m, mit Sprint 20 m).
+- **Token Warp** sucht beim Start Integrationsdateien für das System (`integrations/speeds/ruun.js`, `integrations/hit-points/ruun.js`). Die gibt es nur im Modul selbst, daher die 404-Meldungen in der Konsole. Geschwindigkeits- und Lebenspunkte-Funktionen von Token Warp sind für Ruun nicht verfügbar. Der Fehler `event.target.closest is not a function` stammt aus Token Warp selbst.
+- Die Konflikt-Warnungen von libWrapper betreffen FA Nexus, Baileywiki Mass Edit und Monk's Active Tile Triggers untereinander.
+
+## Neu in Version 1.1.2
+- **Verknüpfte Tokens:** Neue freundliche NSC und Bosse sind mit ihrem Akteur verknüpft (wie Charaktere). Eine Rast, Heilung oder Wertänderung im Reiter „Akteure“ kommt dann auch bei den Tokens auf der Karte an. Feindliche NSC bleiben unverknüpft, damit jedes Token eigene Lebenspunkte hat. Bereits angelegte Akteure ändern sich nicht: Im Token-Dialog (Reiter „Identität“) lässt sich „Akteurdaten verknüpfen“ je Akteur umschalten.
+- **Rast-Makros** (Kurze Rast, Lange Rast, Nachtruhe) wirken auf alle ausgewählten Tokens.
+- Hinweis: Öffnet man einen NSC über sein Token auf der Karte, bearbeitet man die Kopie dieses einen Tokens. Öffnet man ihn im Reiter „Akteure“, bearbeitet man die Vorlage.

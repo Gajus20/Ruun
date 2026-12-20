@@ -39,7 +39,13 @@ export const RUUN = {
   fate: [15, 10, 5],
 
   // Attributsgrenzen (weiche Warnung im Bogen, hart im Stufenaufstieg)
-  attrMax: { start: 15, normal: 20, peak: 22 }
+  attrMax: { start: 15, normal: 20, peak: 22 },
+
+  // Buffs/Debuffs: kein Wert darf um mehr als +2 verbessert oder -2 verringert werden, Dauer 2 Kampfrunden
+  buffCap: 2,
+  buffRounds: 2
 };
+
+export const clampBuff = n => Math.max(-RUUN.buffCap, Math.min(RUUN.buffCap, n));
 
 export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));

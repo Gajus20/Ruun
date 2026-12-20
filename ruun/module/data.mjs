@@ -19,11 +19,19 @@ export function computeSpell(sp) {
   const el = RUUN.elements[sp.element] ?? RUUN.elements.feuer;
   const n = Math.max(1, Math.floor(Number(sp.rangeUnits) || 1));
   let rangeCost = 0, meters = 0, radius = 0, targets = 1, units = n;
+  let ranged = sp.range === "ranged";
   switch (sp.range) {
     case "ranged": rangeCost = 2 * n; meters = 50 * n; break;
     case "area": units = Math.min(n, 2); rangeCost = 2 * units; radius = 2 * units; targets = null; break;
     case "jump": units = Math.min(n, 2); rangeCost = units; targets = 2 * units; break;
     default: units = 0;
+  }
+  // Fläche und Übersprung können Nahkampf oder Fernkampf sein. Fernkampf kostet die Reichweite zusätzlich (2 MP je 50 m).
+  const du = Math.max(1, Math.min(10, Math.floor(Number(sp.distanceUnits) || 1)));
+  if ((sp.range === "area" || sp.range === "jump") && sp.reachRanged) {
+    ranged = true;
+    meters = 50 * du;
+    rangeCost += 2 * du;
   }
   const typeCost = sp.type === "buff" ? 0 : 2;
   const slots = ["a", "b", "c"].map(k => sp.traits?.[k]).filter(Boolean);
@@ -38,7 +46,7 @@ export function computeSpell(sp) {
     cost: el.cost + typeCost + rangeCost + traitCost,
     elementCost: el.cost, typeCost, rangeCost, traitCost,
     traitCount: active.length, strong: el.strong,
-    meters, radius, targets, units, dice, flat, extraDice, extraFlat
+    meters, radius, targets, units, dice, flat, extraDice, extraFlat, ranged, distanceUnits: du
   };
 }
 
@@ -62,6 +70,9 @@ export class CharacterData extends TypeDataModel {
       mods: new f.SchemaField({ initiative: int(), parade: int(), tn: int(), tf: int() }),
       resistances: new f.SetField(new f.StringField({ choices: Object.keys(RUUN.elements) })),
       abilityUsed: int(0, { min: 0 }),
+      tempRounds: int(0, { min: 0 }),
+      moved: new f.NumberField({ required: true, nullable: false, initial: 0, min: 0 }),
+      sprinted: bool(),
       fate: new f.SchemaField({ used: int(0, { min: 0, max: 4 }) }),
       rests: new f.SchemaField({ short: int(0, { min: 0 }), long: int(0, { min: 0 }) }),
       besideAlly: bool(),
@@ -74,6 +85,12 @@ export class CharacterData extends TypeDataModel {
 }
 
 export class NpcData extends CharacterData {
+  /** Alte Typen (normal/elite) werden zu "feindlich". */
+  static migrateData(source) {
+    if (["normal", "elite"].includes(source.npcType)) source.npcType = "hostile";
+    return super.migrateData(source);
+  }
+
   static defineSchema() {
     return {
       ...super.defineSchema(),
@@ -160,6 +177,8 @@ export class SpellData extends ItemBase {
       buffValue: int(1, { min: -2, max: 2 }),
       range: str("touch", { blank: false, choices: ["touch", "ranged", "area", "jump"] }),
       rangeUnits: int(1, { min: 1, max: 10 }),
+      reachRanged: bool(),
+      distanceUnits: int(1, { min: 1, max: 10 }),
       traits: new f.SchemaField({ a: trait(), b: trait(), c: trait() }),
       approved: bool(),
       prepared: bool(true)

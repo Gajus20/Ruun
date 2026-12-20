@@ -18,7 +18,7 @@
         </label>
         <button type="button" data-action="levelUp"><i class="fa-solid fa-arrow-up"></i> {{localize "RUUN.Sheet.levelUp"}}</button>
         {{/if}}
-        <span class="rs-move">{{localize "RUUN.Sheet.movement"}}</span>
+        <span class="rs-move">{{localize "RUUN.Sheet.movement"}} · <strong title="{{localize 'RUUN.Move.hint'}}">{{moveInfo}}</strong></span>
       </div>
 
       <div class="rs-vitals">
@@ -44,6 +44,7 @@
       </div>
 
       <div class="rs-economy">
+        {{#if system.tempRounds}}<span class="temp-rounds" title="{{localize 'RUUN.Sheet.tempRoundsHint'}}"><i class="fa-solid fa-hourglass-half"></i> {{system.tempRounds}} {{localize "RUUN.Sheet.rounds"}}</span>{{/if}}
         <span class="eco-label">{{localize "RUUN.Sheet.actions"}}</span>
         {{#each actionPips}}<span class="pip action{{#if this.full}} full{{/if}}" data-action="togglePip" data-kind="actions" data-index="{{this.index}}"></span>{{/each}}
         <span class="eco-label">{{localize "RUUN.Sheet.reactions"}}</span>
@@ -189,7 +190,7 @@
     </section>
 
     <section>
-      <h2>{{localize "RUUN.Combat.weapons"}} <button type="button" class="icon" data-action="createItem" data-type="weapon" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></h2>
+      <h2>{{localize "RUUN.Combat.weapons"}} <span class="h2-actions"><button type="button" class="icon" data-action="pinAll" data-kind="weapon" title="{{localize 'RUUN.Macro.pinAll'}}"><i class="fa-solid fa-bookmark"></i></button> <button type="button" class="icon" data-action="createItem" data-type="weapon" title="{{localize 'RUUN.Sheet.add'}}"><i class="fa-solid fa-plus"></i></button></span></h2>
       <ul class="item-list">
         {{#each weapons}}
         <li class="item-row" data-item-id="{{this.id}}">
@@ -243,6 +244,7 @@
         <span class="points" title="{{localize 'RUUN.Magic.storeHint'}}">{{d.spellsPrepared}} / {{d.spellMax}}</span>
       </h2>
       <div class="quick-row">
+        <button type="button" data-action="pinAll" data-kind="spell" title="{{localize 'RUUN.Macro.pinAll'}}"><i class="fa-solid fa-bookmark"></i> {{localize "RUUN.Macro.pinAll"}}</button>
         <button type="button" class="primary" data-action="openBuilder"><i class="fa-solid fa-wand-sparkles"></i> {{localize "RUUN.Magic.builder"}}</button>
         <button type="button" data-action="createItem" data-type="spell"><i class="fa-solid fa-plus"></i> {{localize "RUUN.Magic.blank"}}</button>
       </div>

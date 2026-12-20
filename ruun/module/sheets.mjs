@@ -1,5 +1,6 @@
 import { RUUN, t } from "./config.mjs";
 import { SpellBuilder, LevelUp } from "./apps.mjs";
+import { pinOne, pinAll } from "./macros.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2, ItemSheetV2 } = foundry.applications.sheets;
@@ -29,40 +30,11 @@ const actorActions = {
   rollInitiative() { return this.document.rollInitiative({ createCombatants: true }); },
   attack(event, target) { const i = itemOf(this, target); return i && this.document.attack(i); },
   cast(event, target) { const i = itemOf(this, target); return i && this.document.castSpell(i); },
-  async createMacro(event, target) {
+  createMacro(event, target) {
     const item = itemOf(this, target);
-    if (!item || !["weapon", "spell"].includes(item.type)) return;
-
-    const action = item.type === "weapon" ? "attack" : "castSpell";
-    const macroName = `${this.document.name} — ${item.name}`;
-    let macro = game.macros.find(m => m.flags?.ruun?.itemUuid === item.uuid);
-    if (!macro) {
-      const command = `const item = await fromUuid(${JSON.stringify(item.uuid)});
-if (!item?.parent) return ui.notifications.error("Die verknüpfte Waffe oder der Zauber ist nicht mehr verfügbar.");
-await item.parent.${action}(item);`;
-      macro = await Macro.create({
-        name: macroName,
-        type: "script",
-        img: item.img,
-        command,
-        flags: { ruun: { itemUuid: item.uuid } },
-        ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }
-      });
-    }
-
-    const hotbar = game.user.getHotbarMacros();
-    const macroOf = entry => entry?.macro ?? entry ?? null;
-    const existingSlot = hotbar.findIndex(entry => macroOf(entry)?.id === macro.id);
-    if (existingSlot >= 0) {
-      return ui.notifications.info(t("RUUN.Sheet.macroAlreadyOnHotbar", { slot: existingSlot + 1 }));
-    }
-    const freeSlot = hotbar.findIndex(entry => !macroOf(entry));
-    if (freeSlot < 0) {
-      return ui.notifications.warn(t("RUUN.Sheet.macroHotbarFull", { name: macro.name }));
-    }
-    await game.user.assignHotbarMacro(macro, freeSlot + 1);
-    ui.notifications.info(t("RUUN.Sheet.macroAdded", { name: macro.name, slot: freeSlot + 1 }));
+    return item && pinOne(item);
   },
+  pinAll(event, target) { return pinAll(this.document, [target.dataset.kind]); },
   parry() { return this.document.parry(); },
   sprint() { return this.document.sprint(); },
   takeDamage() { return this.document.takeDamage(); },
@@ -152,6 +124,18 @@ export class RuunActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   tabGroups = { primary: "overview" };
 
+  /** Waffen und Zauber lassen sich per Drag & Drop auf die Schnellleiste ziehen. */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    this.element.querySelectorAll(".item-row[data-item-id]").forEach(li => {
+      li.setAttribute("draggable", "true");
+      li.addEventListener("dragstart", ev => {
+        const item = this.document.items.get(li.dataset.itemId);
+        if (item) ev.dataTransfer.setData("text/plain", JSON.stringify(item.toDragData()));
+      });
+    });
+  }
+
   async _prepareContext(options) {
     const ctx = await super._prepareContext(options);
     const actor = this.document, s = actor.system, d = s.derived;
@@ -223,7 +207,7 @@ export class RuunActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
     ctx.spells = by("spell").map(i => ({
       id: i.id, name: i.name, img: i.img, prepared: i.system.prepared, pending: i.system.calc.traitCount > 0 && !i.system.approved,
-      meta: `${t(`RUUN.Element.${i.system.element}`)} · ${t(`RUUN.SpellType.${i.system.type}`)} · ${t(`RUUN.Range.${i.system.range}`)} · ${i.system.calc.cost} MP`
+      meta: `${t(`RUUN.Element.${i.system.element}`)} · ${t(`RUUN.SpellType.${i.system.type}`)} · ${t(`RUUN.Range.${i.system.range}`)}${["area", "jump"].includes(i.system.range) ? ` (${i.system.calc.ranged ? t("RUUN.Builder.ranged") : t("RUUN.Builder.melee")})` : ""} · ${i.system.calc.cost} MP`
     }));
     ctx.crystals = by("crystal").map(i => ({
       id: i.id, name: i.name, img: i.img, charges: i.system.charges, max: i.system.maxCharges, size: t(`RUUN.Crystal.${i.system.size}`)
@@ -233,6 +217,7 @@ export class RuunActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }));
     ctx.gear = by("gear").map(i => ({ id: i.id, name: i.name, img: i.img, quantity: i.system.quantity }));
 
+    ctx.moveInfo = `${s.moved}/${d.moveLimit} m`;
     const tab = this.tabGroups.primary;
     const tabList = ["overview", "combat", "magic", "notes"];
     ctx.tabs = tabList.map(k => ({ key: k, label: t(`RUUN.Tab.${k}`), active: tab === k }));
@@ -289,6 +274,9 @@ export class RuunItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ctx.spellEffect = eff;
       ctx.spellReach = { touch: t("RUUN.Range.touch"), ranged: `${c.meters} m`, area: `${c.radius} m ${t("RUUN.Builder.radius")}`, jump: `${c.targets} ${t("RUUN.Builder.targets")}` }[s.range];
       ctx.showUnits = s.range !== "touch";
+      ctx.showReach = ["area", "jump"].includes(s.range);
+      ctx.showDistance = ctx.showReach && s.reachRanged;
+      if (ctx.showReach) ctx.spellReach += c.ranged ? ` · ${t("RUUN.Builder.rangedAt", { m: c.meters })}` : ` · ${t("RUUN.Range.touch")}`;
       ctx.showBuff = s.type === "buff";
       ctx.needsApproval = c.traitCount > 0 && !s.approved;
     }

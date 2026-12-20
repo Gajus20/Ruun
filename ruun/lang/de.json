@@ -121,7 +121,7 @@
         "passive": "Erhält dauerhaft −1 Schaden auf jeden erlittenen Treffer.",
         "title": "Stur",
         "active": "Annulliert und verhindert alle negativen Statuseffekte.",
-        "msg": "{name} bleibt stur: Alle negativen Statuseffekte sind aufgehoben."
+        "msg": "{name} bleibt stur: Alle negativen Statuseffekte sind aufgehoben. Neue negative Effekte wirken wieder normal."
       },
       "halbling": {
         "passiveTitle": "Schwer zu fassen:",
@@ -147,7 +147,7 @@
         "passiveTitle": "Drachenschuppen:",
         "passive": "Erhält +1 auf den Paradewurf.",
         "title": "Drachenblut",
-        "active": "Erhalte temporär +10 LP und +10 MP (+1 LP und +1 MP pro Charakter-Level).",
+        "active": "Erhalte temporär +10 LP und +10 MP (+1 LP und +1 MP pro Charakter-Level). Dauer: 2 Kampfrunden.",
         "msg": "{name} ruft das Drachenblut: +{n} temporäre LP und MP."
       }
     },
@@ -179,7 +179,7 @@
       "reductionHint": "Schaden, der von jedem Treffer abgezogen wird (Rüstung)",
       "volkAbilities": "Volksfähigkeiten & Resistenzen",
       "useAbility": "Aktive Fähigkeit nutzen",
-      "besideAlly": "Steht neben einem Verbündeten",
+      "besideAlly": "Steht neben einem Verbündeten (nur ohne Token)",
       "resistances": "Elementar-Resistenzen (halbiert Schaden, aufgerundet)",
       "fateAndRest": "Schicksal & Rasten",
       "fate": "Schicksalswürfe",
@@ -218,7 +218,8 @@
       "silver": "Silber",
       "copper": "Kupfer",
       "crystalCountHint": "Anzahl aus den Manakristallen im Magie-Reiter.",
-      "notes": "Notizen"
+      "notes": "Notizen",
+      "tempRoundsHint": "Verbleibende Kampfrunden der temporären Punkte"
     },
     "Combat": {
       "quick": "Schnellaktionen",
@@ -293,7 +294,12 @@
       "heal": "Heilung",
       "buffInfo": "Buff/Debuff für 2 Runden",
       "radius": "Radius",
-      "targets": "Ziele"
+      "targets": "Ziele",
+      "reachRanged": "Fernkampf (zusätzlich 2 MP je 50 m)",
+      "distanceUnits": "Reichweite (Stufen à 50 m)",
+      "rangedAt": "Fernkampf bis {m} m",
+      "ranged": "Fernkampf",
+      "melee": "Nahkampf"
     },
     "LevelUp": {
       "title": "Stufenaufstieg",
@@ -325,6 +331,10 @@
       "mod": "Modifikator (+ leichter, − schwerer)",
       "target": "Ziel: {name}",
       "noTarget": "Kein Ziel anvisiert – es wird nur gewürfelt.",
+      "pickTarget": "Linksklicke auf das Ziel. Mit Esc wird abgebrochen.",
+      "pickAreaCenter": "Linksklicke auf den Mittelpunkt der Fläche. Mit Esc wird abgebrochen.",
+      "pickOrderedTargets": "Linksklicke die Ziele in Sprungreihenfolge an (maximal {max}); Enter bestätigt, Esc bricht ab.",
+      "selectedTargetCount": "{n}/{max}: {name} ausgewählt. Enter bestätigt, Esc bricht ab.",
       "rangedMelee": "Nahkampf-Situation",
       "ownMelee": "Im eigenen Nahkampf (−4)",
       "foreignMelee": "In fremden Nahkampf (−2)",
@@ -335,7 +345,17 @@
       "spellCost": "Kosten: {n} MP (oder 1 Ladung eines Manakristalls)",
       "luckPrompt": "{name} würde einen tödlichen oder kritischen Treffer erleiden. Glückspilz einsetzen und den Treffer annullieren?",
       "amount": "Schaden",
-      "element": "Element"
+      "element": "Element",
+      "areaCenter": "Mittelpunkt der Fläche",
+      "centerCaster": "Zaubernder",
+      "centerTarget": "Erstes Ziel",
+      "noLuck": "Nicht einsetzen",
+      "noParry": "Nicht parieren",
+      "parryPrompt": "{name} wird von „{source}“ getroffen. Parieren?",
+      "parryValue": "Parade-Wert: {pa} (verbraucht die Reaktion)",
+      "retryPrompt": "Die Parade ist misslungen. Beharrlich einsetzen und den Wurf wiederholen?",
+      "spellCrystal": "Manakristall (1 Ladung)",
+      "jumpOrderHint": "Lege fest, in welcher Reihenfolge der Zauber springt (1 = zuerst). Höchstens {max} Ziele; Ziele ohne Position werden nicht getroffen."
     },
     "Note": {
       "weaponMod": "Waffe {mod} auf Treffen",
@@ -344,7 +364,9 @@
       "secondAttack": "Zweiter Angriff: −2, keine Schadensboni",
       "halfling": "Halbling neben Verbündetem: −2",
       "finteCrit": "Finte: automatisch kritisch",
-      "jump": "Übersprung: −1 auf Treffen je weiterem Ziel"
+      "jump": "Übersprung: nach jedem Treffer erhält das nächste Ziel +2 Erschwernis auf den Wurf",
+      "area": "Fläche: {n} Ziel(e) im Radius von {r} m",
+      "outOfRange": "{name} ist außer Reichweite"
     },
     "Card": {
       "crit": "Kritischer Erfolg",
@@ -366,7 +388,7 @@
       "damageOf": "Schaden ({el})",
       "healing": "Heilung",
       "buffLabel": "{attr} {value}",
-      "twoRounds": "Dauer: 2 Runden",
+      "twoRounds": "Dauer: 2 Kampfrunden",
       "mpCost": "{n} MP",
       "crystalCharge": "1 Kristallladung",
       "parryOk": "Der Treffer wird pariert.",
@@ -380,9 +402,16 @@
       "buffApplied": "Effekt aktiv",
       "auraBurn": "{name} erleidet 1 Feuerschaden",
       "pain": "Schmerz",
+      "rollModifier": "Modifikator auf den Wurf",
       "critical": "Kritisch",
       "apply": "Anwenden",
-      "applyAll": "Auf alle anwenden"
+      "applyAll": "Auf alle anwenden",
+      "buffCapped": "Begrenzt auf ±{cap}",
+      "debuffApplied": "Debuff aktiv",
+      "undo": "Rückgängig",
+      "undoHint": "Schaden, Heilung oder Effekt zurücknehmen",
+      "undone": "Rückgängig gemacht",
+      "rollAfterParry": "wird nach der Parade gewürfelt"
     },
     "Fate": {
       "title": "Schicksalswurf",
@@ -418,7 +447,13 @@
       "spellStoreFull": "Der Zauberspeicher ist voll (6, ab Stufe 7: 12 Zauber).",
       "needStrength": "Voraussetzung nicht erfüllt: KK > 12 und KO > 12.",
       "lightArmorShield": "Leichte Rüstung erlaubt nur ein leichtes Schild.",
-      "twoHandedShield": "Schwere Waffen werden zweihändig geführt – ein Schild lässt sich dazu nicht nutzen."
+      "twoHandedShield": "Schwere Waffen werden zweihändig geführt – ein Schild lässt sich dazu nicht nutzen.",
+      "noTargetsInArea": "Keine Ziele im Bereich.",
+      "outOfRange": "Ziel außer Reichweite: {dist} m (Fernkampf bis 100 m).",
+      "outOfReach": "Ziel außer Nahkampfreichweite: {dist} m (Nahkampf 1 m).",
+      "spellOutOfRange": "Kein Ziel in Reichweite des Zaubers.",
+      "jumpOrder": "Vergib jede Position nur einmal und wähle mindestens ein Ziel.",
+      "canvasUnavailable": "Die Szene ist nicht bereit. Zielauswahl auf der Karte ist nicht möglich."
     },
     "Settings": {
       "autoActions": "Aktionen automatisch zählen",
@@ -428,7 +463,54 @@
       "parrySpells": "Parade gegen Zauber erlauben",
       "parrySpellsHint": "Wenn aktiv, erscheint der Parade-Button auch bei Zaubern.",
       "badThings": "Tabelle „Schlimme Dinge“",
-      "badThingsHint": "Name einer Rolltabelle, auf die bei 0 LP zusätzlich gewürfelt wird (leer = aus)."
+      "badThingsHint": "Name einer Rolltabelle, auf die bei 0 LP zusätzlich gewürfelt wird (leer = aus).",
+      "autoOpportunity": "Gelegenheitsangriffe anbieten",
+      "autoOpportunityHint": "Verlässt ein Token im Kampf die Nahkampfreichweite eines Gegners, wird diesem der Angriff angeboten (Elfen ausgenommen).",
+      "checkRange": "Reichweiten prüfen",
+      "checkRangeHint": "Prüft Nahkampf (1 m), Fernkampf (100 m) und Zauberreichweiten anhand der Token. Erkennt außerdem die Nahkampf-Lage (−4/−2) und Halblinge neben Verbündeten. 1 Feld = 1 m.",
+      "parryPrompt": "Parade beim Ziel abfragen",
+      "parryPromptHint": "Wird ein parierfähiges Ziel getroffen, fragt ein Dialog beim Besitzer nach der Parade (ohne Zeitlimit). Danach wird der Schaden automatisch angewendet.",
+      "reactionOffers": "Völker-Reaktionen anbieten",
+      "reactionOffersHint": "Bietet Elfen die Finte nach einem Fehlangriff und Tieflingen das Vergeltungsfeuer nach einem Treffer an.",
+      "trackMovement": "Bewegung zählen",
+      "trackMovementHint": "Zählt im Kampf die Meter pro Runde (10 m frei, 20 m mit Sprint) und bietet bei Überschreitung den Sprint an."
+    },
+    "Defaults": {
+      "title": "Ruun-Standardinhalte",
+      "button": "Ruun-Standardinhalte importieren",
+      "prompt": "Soll ich Standardausrüstung (Waffen, Rüstungen, Schilde, Manakristalle), Beispielzauber, eine Tabelle „Schlimme Dinge“ und Makros (Parade, Proben, Rasten) anlegen? Du kannst das später über den Knopf im Gegenstands-Verzeichnis nachholen.",
+      "yes": "Importieren",
+      "no": "Nicht jetzt",
+      "gmOnly": "Nur der Spielleiter kann die Standardinhalte importieren.",
+      "done": "Importiert: {items} Gegenstände/Zauber, {macros} Makros.",
+      "tableDone": "Tabelle „Schlimme Dinge“ angelegt.",
+      "tableFailed": "Die Tabelle konnte nicht angelegt werden."
+    },
+    "Macro": {
+      "added": "„{name}“ liegt jetzt in Slot {slot} der Schnellleiste.",
+      "addedMany": "{n} Makros in die Schnellleiste gelegt.",
+      "already": "„{name}“ liegt schon in Slot {slot}.",
+      "full": "Die Schnellleiste ist voll.",
+      "missing": "Die verknüpfte Waffe oder der Zauber ist nicht mehr verfügbar.",
+      "noActor": "Wähle zuerst einen Token aus oder lege einen Charakter fest.",
+      "noPermission": "Dir fehlt die Berechtigung, Skript-Makros zu erstellen.",
+      "pinAll": "Alle in die Schnellleiste"
+    },
+    "Move": {
+      "alreadySprinted": "Du hast in dieser Runde schon gesprintet.",
+      "exceeded": "{name} hat {moved} m zurückgelegt (frei: {free} m). Sprint als Aktion nutzen?",
+      "hint": "Zurückgelegte Meter in dieser Runde / Maximum (10 m, mit Sprint 20 m)",
+      "no": "Nein",
+      "over": "{name} hat die Bewegung überschritten: {moved} m von höchstens {limit} m.",
+      "title": "Bewegung",
+      "useSprint": "Sprint nutzen"
+    },
+    "Reaction": {
+      "finte": "Der Angriff auf {name} ging daneben. Mit der Finte sofort gegen {attacker} kontern? Ein Treffer ist automatisch kritisch.",
+      "no": "Nein",
+      "opportunity": "{target} verlässt die Nahkampfreichweite von {attacker}. Gelegenheitsangriff?",
+      "opportunityTitle": "Gelegenheitsangriff",
+      "vergeltung": "{name} wurde von {attacker} getroffen. Vergeltungsfeuer (2W6 Feuerschaden) als Reaktion einsetzen?"
     }
   }
 }

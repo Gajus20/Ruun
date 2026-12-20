@@ -1,17 +1,19 @@
 import { t } from "./config.mjs";
 
-/** Zu Beginn jeder Runde: 2 Aktionen + 1 Reaktion für alle, Buffs laufen eine Runde herunter. */
+/** Zu Beginn jeder Runde: 2 Aktionen + 1 Reaktion, Bewegung zurücksetzen, Buffs laufen eine Runde herunter. */
 async function onUpdateCombat(combat, changes) {
-  if (!game.user.isActiveGM || !("round" in changes) || combat.round < 1) return;
+  if (!game.user.isActiveGM) return;
+  if (changes.started === true && combat.started) {
+    const pending = combat.combatants.filter(c => c.initiative === null || c.initiative === undefined);
+    if (pending.length) await combat.rollInitiative(pending.map(c => c.id), { updateTurn: true });
+  }
+  if (!("round" in changes) || combat.round < 1) return;
   const done = new Set();
   for (const c of combat.combatants) {
     const actor = c.actor;
     if (!actor || done.has(actor.uuid)) continue;
     done.add(actor.uuid);
-    await actor.update({
-      "system.actions.value": actor.system.actions.max,
-      "system.reactions.value": actor.system.reactions.max
-    });
+    await actor.resetRound();
     if (changes.round > 1) await actor.tickBuffs();
   }
 }
@@ -32,7 +34,8 @@ function onRenderTracker(app, html) {
     wrap.className = "ruun-pips";
     wrap.title = t("RUUN.Combat.pipsHint");
     wrap.innerHTML = pipHtml("actions", actor.system.actions.max, actor.system.actions.value)
-      + pipHtml("reactions", actor.system.reactions.max, actor.system.reactions.value);
+      + pipHtml("reactions", actor.system.reactions.max, actor.system.reactions.value)
+      + `<span class="move-count" title="${t("RUUN.Move.hint")}">${actor.system.moved}/${actor.system.derived.moveLimit} m</span>`;
     (li.querySelector(".token-name") ?? li).append(wrap);
     wrap.addEventListener("click", ev => {
       const pip = ev.target.closest(".pip");
@@ -48,8 +51,8 @@ function onRenderTracker(app, html) {
 export function registerCombatHooks() {
   Hooks.on("updateCombat", onUpdateCombat);
   Hooks.on("renderCombatTracker", onRenderTracker);
-  // Tracker neu zeichnen, wenn sich Zähler eines Akteurs ändern
   Hooks.on("updateActor", (actor, changes) => {
-    if (changes.system?.actions || changes.system?.reactions) ui.combat?.render();
+    const s = changes.system;
+    if (s?.actions || s?.reactions || s?.moved !== undefined || s?.sprinted !== undefined) ui.combat?.render();
   });
 }

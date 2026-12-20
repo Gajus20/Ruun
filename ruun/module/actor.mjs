@@ -1,12 +1,30 @@
-import { RUUN, t } from "./config.mjs";
+import { RUUN, t, clampBuff } from "./config.mjs";
 import { vitalMax } from "./data.mjs";
 import * as C from "./chat.mjs";
+import * as G from "./geometry.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const fl = Math.floor;
 const E = key => (key ? t(`RUUN.Element.${key}`) : t("RUUN.Element.physical"));
 const attrLabel = k => t(`RUUN.Attr.${k}`);
-const halflingMod = actor => (actor.system.volk === "halbling" && actor.system.besideAlly ? 2 : 0);
+const isDead = actor => !!actor?.statuses?.has("dead");
+const ELEMENT_COLORS = {
+  wasser: "#4a90d9", erde: "#8b6b3f", feuer: "#e0603a", luft: "#c9e4f0",
+  eisen: "#9aa6b2", natur: "#5fae5f", licht: "#f3e08a", sturm: "#8a7fd6"
+};
+
+/** Halbling-Passiv: steht er neben einem Verbündeten? Mit Token automatisch, sonst über das Häkchen im Bogen. */
+function besideAlly(actor) {
+  const doc = G.tokenDocOf(actor);
+  if (!doc) return !!actor.system.besideAlly;
+  return G.tokensWithin(doc, "melee", d => !d.hidden && !isDead(d.actor) && d.actor !== actor && C.isAlly(actor, d.actor)).length > 0;
+}
+const halflingMod = actor => (actor.system.volk === "halbling" && besideAlly(actor) ? 2 : 0);
+
+const meleeField = detected => C.field(t("RUUN.Dialog.rangedMelee"), `<select name="melee">
+  <option value=""${!detected ? " selected" : ""}>–</option>
+  <option value="own"${detected === "own" ? " selected" : ""}>${t("RUUN.Dialog.ownMelee")}</option>
+  <option value="foreign"${detected === "foreign" ? " selected" : ""}>${t("RUUN.Dialog.foreignMelee")}</option></select>`);
 const NPC_TYPES = new Set(["npc", "npcFriendly", "npcHostile", "boss"]);
 const isNpc = actor => NPC_TYPES.has(actor.type);
 const npcKind = actor => ({
@@ -34,12 +52,13 @@ export default class RuunActor extends Actor {
   prepareDerivedData() {
     super.prepareDerivedData();
     const s = this.system;
-    const buffSum = key => s.buffs.filter(b => b.attr === key).reduce((n, b) => n + b.value, 0);
+    const buffSum = key => clampBuff(s.buffs.filter(b => b.attr === key).reduce((n, b) => n + b.value, 0));
     for (const k of RUUN.attrKeys) s.attributes[k].eff = s.attributes[k].value + buffSum(k);
     const e = k => s.attributes[k].eff;
     const armor = this.items.find(i => i.type === "armor" && i.system.equipped);
     const shield = this.items.find(i => i.type === "shield" && i.system.equipped);
     const d = (s.derived = {});
+    d.moveLimit = s.sprinted ? 20 : 10;
 
     d.initiative = 10 + e("ge") + (armor?.system.ini ?? 0) + s.bonus.initiative + s.mods.initiative + buffSum("initiative");
     d.parade = fl((e("ge") + e("in")) / 2) + (armor?.system.pa ?? 0) + (shield?.system.pa ?? 0)
@@ -79,7 +98,9 @@ export default class RuunActor extends Actor {
       disposition: this.type === "character" || kind === "friendly"
         ? CONST.TOKEN_DISPOSITIONS.FRIENDLY : CONST.TOKEN_DISPOSITIONS.HOSTILE
     };
-    if (this.type === "character") proto.actorLink = true;
+    // Einzelfiguren (Charaktere, freundliche NSC, Bosse) sind mit ihrem Akteur verknüpft, damit Änderungen
+    // (Rast, Heilung, Werte) auf der Karte ankommen. Feindliche NSC bleiben unverknüpft: jedes Token hat eigene LP.
+    if (this.type === "character" || kind === "friendly" || kind === "boss") proto.actorLink = true;
     this.updateSource({
       ...(isNpc(this) ? { system: { npcType: kind } } : {}),
       prototypeToken: proto
@@ -177,7 +198,7 @@ export default class RuunActor extends Actor {
 
   /* ------------------------------ Angriff ------------------------------ */
 
-  async _attackDialog(weapon, target) {
+  async _attackDialog(weapon, target, detected = "") {
     const s = this.system, d = s.derived, ws = weapon.system;
     const others = ws.equipped && ws.dualWield && ws.category !== "heavy"
       ? this.items.filter(i => i.type === "weapon" && i.system.equipped
@@ -185,10 +206,7 @@ export default class RuunActor extends Actor {
       : [];
     let html = target ? `<p class="hint">${t("RUUN.Dialog.target", { name: target.token?.name ?? target.actor.name })}</p>` : `<p class="hint">${t("RUUN.Dialog.noTarget")}</p>`;
     html += C.field(t("RUUN.Dialog.mod"), '<input type="number" name="mod" value="0" step="1">');
-    if (ws.ranged) {
-      html += C.field(t("RUUN.Dialog.rangedMelee"), `<select name="melee"><option value="">–</option>
-        <option value="own">${t("RUUN.Dialog.ownMelee")}</option><option value="foreign">${t("RUUN.Dialog.foreignMelee")}</option></select>`);
-    }
+    if (ws.ranged) html += meleeField(detected);
     html += C.field(t("RUUN.Dialog.opportunity"), '<input type="checkbox" name="opportunity">');
     if (others.length > 1) {
       html += C.field(t("RUUN.Dialog.secondWeapon"), `<select name="secondId">${others.map((w, index) => `<option value="${w.id}"${index === 0 ? " selected" : ""}>${w.name}</option>`).join("")}</select>`);
@@ -203,14 +221,42 @@ export default class RuunActor extends Actor {
     };
   }
 
-  async attack(weapon, { params = null, retry = false } = {}) {
-    const target = C.getTargets()[0] ?? null;
-    if (!target && !retry) return ui.notifications.warn(t("RUUN.Warn.selectTarget"));
+  /** Nahkampf-Lage aus den Token-Abständen: "own" (Schütze im Nahkampf), "foreign" (Ziel im fremden Nahkampf) oder "". */
+  _meleeSituation(ranged, target) {
+    if (!ranged || !target) return "";
+    const me = G.tokenDocOf(this), tg = target.token?.document ?? target.token ?? G.tokenDocOf(target.actor);
+    if (!me || !tg) return "";
+    const mine = C.dispositionOf(this), theirs = C.dispositionOf(target.actor);
+    const hostileTo = disp => d => !d.hidden && !isDead(d.actor) && C.dispositionOf(d.actor) !== disp;
+    if (G.tokensWithin(me, "melee", hostileTo(mine)).length) return "own";
+    if (G.tokensWithin(tg, "melee", d => d.id !== me.id && hostileTo(theirs)(d)).length) return "foreign";
+    return "";
+  }
+
+  /** Prüft Nahkampfreichweite (1 m) bzw. Fernkampfreichweite (100 m). */
+  _inRange(weapon, target) {
+    if (!target || !game.settings.get("ruun", "checkRange")) return true;
+    const me = G.tokenDocOf(this), targetDoc = target.token?.document ?? target.token ?? G.tokenDocOf(target.actor);
+    const dist = me && targetDoc ? G.edgeDistance(me, targetDoc) : G.distanceBetween(this, target.actor);
+    if (dist === null) return true;
+    const ranged = weapon.system.ranged;
+    const ok = ranged ? dist <= 100 : G.inMelee(dist);
+    if (!ok) ui.notifications.warn(t(ranged ? "RUUN.Warn.outOfRange" : "RUUN.Warn.outOfReach", { dist: Math.round(dist * 10) / 10 }));
+    return ok;
+  }
+
+  async attack(weapon, { params = null, retry = false, target: targetOverride = null, preset = null } = {}) {
+    const target = targetOverride ?? (retry ? C.getTargets()[0] ?? null : await G.pickTarget(t("RUUN.Dialog.pickTarget")));
+    if (!target && !retry) return;
     if (retry) return this._performAttack(weapon, params, target, !!params.second);
-    const o = await this._attackDialog(weapon, target);
+    const detected = this._meleeSituation(weapon.system.ranged, target);
+    const o = preset
+      ? { mod: 0, melee: detected, opportunity: !!preset.opportunity, secondId: "", finte: !!preset.finte, might: false }
+      : await this._attackDialog(weapon, target, detected);
     if (!o) return;
     if (o.opportunity && target?.actor.system.volk === "elf") return ui.notifications.warn(t("RUUN.Warn.elfNoOpportunity"));
-    if (!(await this._spend(o.opportunity ? "reactions" : "actions"))) return;
+    if (!o.opportunity && !this._inRange(weapon, target)) return;
+    if (!(await this._spend(o.opportunity || o.finte ? "reactions" : "actions"))) return;
     if (o.finte || o.might) await this.update({ "system.abilityUsed": this.system.abilityUsed + 1 });
     const secondWeapon = this.items.get(o.secondId);
     const validSecond = secondWeapon?.type === "weapon" && secondWeapon.system.equipped
@@ -226,14 +272,14 @@ export default class RuunActor extends Actor {
 
     const resolveAttack = async ({ weapon: attackWeapon, second: isSecond }) => {
       const ws = attackWeapon.system, ranged = ws.ranged, notes = [];
-      let thr = (ranged ? d.tf : d.tn) + ws.tnMod + o.mod;
+      let rollModifier = -(ws.tnMod + o.mod);
       if (ws.tnMod) notes.push(t("RUUN.Note.weaponMod", { mod: C.signed(ws.tnMod) }));
-      if (ranged && o.melee === "own") { thr -= 4; notes.push(t("RUUN.Note.ownMelee")); }
-      if (ranged && o.melee === "foreign") { thr -= 2; notes.push(t("RUUN.Note.foreignMelee")); }
-      if (isSecond) { thr -= 2; notes.push(t("RUUN.Note.secondAttack")); }
-      if (target && halflingMod(target.actor)) { thr -= 2; notes.push(t("RUUN.Note.halfling")); }
+      if (ranged && o.melee === "own") { rollModifier += 4; notes.push(t("RUUN.Note.ownMelee")); }
+      if (ranged && o.melee === "foreign") { rollModifier += 2; notes.push(t("RUUN.Note.foreignMelee")); }
+      if (isSecond) { rollModifier += 2; notes.push(t("RUUN.Note.secondAttack")); }
+      if (target && halflingMod(target.actor)) { rollModifier += 2; notes.push(t("RUUN.Note.halfling")); }
 
-      const r = await C.rollD20(this, thr, { critRange: ws.critRange });
+      const r = await C.rollD20(this, ranged ? d.tf : d.tn, { critRange: ws.critRange, modifier: rollModifier });
       let effect = null, damageRoll = null;
       if (r.success) {
         const crit = r.crit || (!isSecond && !!o.finte);
@@ -244,10 +290,10 @@ export default class RuunActor extends Actor {
           if (o.might) flat += fl((ranged ? e("ge") : e("kg")) / 2);
           formula += ` ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
         }
-        damageRoll = await new Roll(formula).evaluate();
+        // Der Schaden wird erst gewürfelt, wenn über die Parade entschieden ist (siehe chat.mjs, Anwenden).
         effect = {
-          type: "damage", total: Math.max(0, damageRoll.total), formula, element: ws.element, crit,
-          label: t("RUUN.Card.damageOf", { el: E(ws.element) }), breakdown: damageRoll.result
+          type: "damage", total: null, formula, element: ws.element, crit,
+          label: t("RUUN.Card.damageOf", { el: E(ws.element) }), breakdown: ""
         };
         if (!isSecond && o.finte && !r.crit) notes.push(t("RUUN.Note.finteCrit"));
       }
@@ -281,17 +327,17 @@ export default class RuunActor extends Actor {
 
   /* ------------------------------ Parade ------------------------------ */
 
-  async parry({ messageId = null, index = 0, retry = false } = {}) {
+  async parry({ messageId = null, index = 0, retry = false, prompted = false } = {}) {
     const d = this.system.derived;
-    if (!d.canParry) return ui.notifications.warn(t("RUUN.Warn.cannotParry"));
-    if (!retry && !(await this._spend("reactions"))) return;
+    if (!d.canParry) { ui.notifications.warn(t("RUUN.Warn.cannotParry")); return false; }
+    if (!retry && !(await this._spend("reactions"))) return false;
     const r = await C.rollD20(this, d.parade);
     const card = {
       kind: "parry", title: t("RUUN.Combat.parry"), img: this.img, actorUuid: this.uuid,
       rolls: [C.cardRoll(r, t("RUUN.Combat.parry"))],
       notes: [r.success ? t("RUUN.Card.parryOk") : t("RUUN.Card.parryFail")]
     };
-    if (this.system.volk === "mensch" && !r.success && d.abilityLeft > 0) card.retry = { kind: "parry", parry: { messageId, index } };
+    if (this.system.volk === "mensch" && !r.success && d.abilityLeft > 0 && !prompted) card.retry = { kind: "parry", parry: { messageId, index } };
     await C.postCard(card, { rolls: [r.roll], actor: this, auto: false });
     if (messageId) {
       await C.requestGM({ action: "patch", messageId, changes: { [`targets.${index}.parryTried`]: true, [`targets.${index}.parried`]: r.success } });
@@ -305,19 +351,36 @@ export default class RuunActor extends Actor {
     const s = this.system, d = s.derived, sp = spell.system, c = sp.calc;
     if (!sp.prepared) return ui.notifications.warn(t("RUUN.Warn.notPrepared"));
     if (c.traitCount && !sp.approved && !game.user.isGM) return ui.notifications.warn(t("RUUN.Warn.needsApproval"));
-    const targets = C.getTargets();
-    if (!targets.length) return ui.notifications.warn(t("RUUN.Warn.selectTarget"));
+    const isArea = sp.range === "area";
     const crystals = this.items.filter(i => i.type === "crystal" && i.system.charges > 0);
     if (!crystals.length) return ui.notifications.warn(t("RUUN.Warn.noCrystalCharges"));
     if (s.mp.value + s.mp.temp < c.cost) return ui.notifications.warn(t("RUUN.Warn.noMana"));
 
+    let targets = [], centerPoint = null;
+    if (isArea) {
+      centerPoint = await G.pickPoint(t("RUUN.Dialog.pickAreaCenter"));
+      if (!centerPoint) return;
+    } else if (sp.range === "jump") {
+      targets = await G.pickOrderedTargets(c.targets, t("RUUN.Dialog.pickOrderedTargets", { max: c.targets }));
+      if (!targets?.length) return;
+    } else {
+      const target = await G.pickTarget(t("RUUN.Dialog.pickTarget"));
+      if (!target) return;
+      targets = [target];
+    }
+
+    const resolved = await this._resolveSpellTargets(spell, targets, { centerPoint });
+    if (!resolved) return;
+    targets = resolved.targets;
     let html = C.field(t("RUUN.Dialog.spellCrystal"), `<select name="crystal" required>`
       + crystals.map(cr => `<option value="${cr.id}">${foundry.utils.escapeHTML(cr.name)} (${cr.system.charges} ${t("RUUN.Item.charges")})</option>`).join("")
       + "</select>");
     html += C.field(t("RUUN.Dialog.mod"), '<input type="number" name="mod" value="0" step="1">');
-    if (sp.range !== "touch") {
-      html += C.field(t("RUUN.Dialog.rangedMelee"), `<select name="melee"><option value="">–</option>
-        <option value="own">${t("RUUN.Dialog.ownMelee")}</option><option value="foreign">${t("RUUN.Dialog.foreignMelee")}</option></select>`);
+    const perTargetRolls = isArea || sp.range === "jump";
+    if (c.ranged && !perTargetRolls) {
+      const situations = targets.map(target => this._meleeSituation(true, target));
+      const detected = situations.includes("own") ? "own" : situations.includes("foreign") ? "foreign" : "";
+      html += meleeField(detected);
     }
     if (s.volk === "ork" && d.abilityLeft > 0 && sp.type === "damage") html += C.field(t("RUUN.Ability.ork.title"), '<input type="checkbox" name="might">');
     const o = await C.askDialog({ title: spell.name, content: `<p class="hint">${t("RUUN.Dialog.spellCost", { n: c.cost })}</p>${html}` });
@@ -334,56 +397,71 @@ export default class RuunActor extends Actor {
     await crystal.update({ "system.charges": crystal.system.charges - 1 });
     if (o.might) await this.update({ "system.abilityUsed": this.system.abilityUsed + 1 });
 
-    let thr0 = s.attributes.zg.eff + mod;
-    const notes = [];
-    if (o.melee === "own") { thr0 -= 4; notes.push(t("RUUN.Note.ownMelee")); }
-    if (o.melee === "foreign") { thr0 -= 2; notes.push(t("RUUN.Note.foreignMelee")); }
+    const baseThreshold = s.attributes.zg.eff;
+    const notes = [...resolved.notes];
+    if (!perTargetRolls && o.melee === "own") notes.push(t("RUUN.Note.ownMelee"));
+    if (!perTargetRolls && o.melee === "foreign") notes.push(t("RUUN.Note.foreignMelee"));
 
     const list = targets.length ? targets : (sp.type === "damage" ? [] : [{ actor: this }]);
     const rolls = [], cardRolls = [], entries = [];
-    let main = null, jumpIndex = 0, jumpContinues = true;
+    let main = null, jumpPenalty = 0, jumpContinues = true;
     const spellTargets = list.slice(0, sp.range === "jump" ? c.targets : list.length);
     const needsHitRoll = sp.type === "damage" || (sp.type === "buff" && sp.buffValue < 0);
     const automaticForTarget = tg => sp.type === "heal"
       || (sp.type === "buff" && sp.buffValue >= 0 && C.isAlly(this, tg.actor))
       || (!needsHitRoll && !C.isAlly(this, tg.actor));
-    if (sp.range === "jump") {
-      for (const tg of spellTargets) {
-        if (!jumpContinues) {
-          entries.push(C.targetEntry(tg.actor, "skipped"));
+    const hitResults = [];
+    if (perTargetRolls && needsHitRoll) {
+      for (const [index, tg] of spellTargets.entries()) {
+        const targetNumber = index + 1;
+        if (sp.range === "jump" && !jumpContinues) {
+          entries.push(C.targetEntry(tg.actor, "skipped", { targetNumber }));
           continue;
         }
         if (automaticForTarget(tg)) {
-          entries.push(C.targetEntry(tg.actor, "auto"));
-          jumpIndex++;
+          entries.push(C.targetEntry(tg.actor, "auto", { targetNumber }));
           continue;
         }
-        const r = await C.rollD20(this, thr0 - jumpIndex - halflingMod(tg.actor));
+        const situation = this._meleeSituation(c.ranged, tg);
+        const meleePenalty = situation === "own" ? 4 : situation === "foreign" ? 2 : 0;
+        const difficulty = meleePenalty + halflingMod(tg.actor) + (sp.range === "jump" ? jumpPenalty : 0);
+        const r = await C.rollD20(this, baseThreshold, { modifier: -mod + difficulty });
+        const name = tg.token?.name ?? tg.actor.name;
         rolls.push(r.roll);
-        cardRolls.push(C.cardRoll(r, tg.token?.name ?? tg.actor.name));
+        cardRolls.push(C.cardRoll(r, `${targetNumber}. ${name}`));
+        hitResults[index] = r;
         main ??= r;
-        entries.push(C.targetEntry(tg.actor, r.success ? "hit" : "miss"));
-        jumpIndex++;
-        if (!r.success) jumpContinues = false;
+        const modifierLabel = difficulty
+          ? `${difficulty > 0 ? "+" : ""}${difficulty} ${t("RUUN.Card.rollModifier")}`
+          : "";
+        entries.push(C.targetEntry(tg.actor, r.success ? "hit" : "miss", { targetNumber, modifierLabel }));
+        if (r.success && sp.range === "jump") jumpPenalty += 2;
+        if (!r.success && sp.range === "jump") jumpContinues = false;
       }
     } else {
       if (needsHitRoll) {
-        main = await C.rollD20(this, thr0);
+        const target = spellTargets[0];
+        const halfPenalty = target ? halflingMod(target.actor) : 0;
+        if (halfPenalty) notes.push(t("RUUN.Note.halfling"));
+        const meleePenalty = o.melee === "own" ? 4 : o.melee === "foreign" ? 2 : 0;
+        main = await C.rollD20(this, baseThreshold, { modifier: -mod + meleePenalty + halfPenalty });
         rolls.push(main.roll);
         cardRolls.push(C.cardRoll(main, t("RUUN.Card.spellRoll")));
       }
-      for (const tg of spellTargets) {
+      for (const [index, tg] of spellTargets.entries()) {
+        const targetNumber = index + 1;
         if (automaticForTarget(tg)) {
-          entries.push(C.targetEntry(tg.actor, "auto"));
+          entries.push(C.targetEntry(tg.actor, "auto", { targetNumber }));
           continue;
         }
-        const hit = main && (main.natural === 1 || main.total <= thr0 - halflingMod(tg.actor));
-        entries.push(C.targetEntry(tg.actor, hit ? "hit" : "miss"));
+        entries.push(C.targetEntry(tg.actor, main?.success ? "hit" : "miss", { targetNumber }));
       }
     }
-    if (sp.range === "jump" && jumpIndex > 1) notes.push(t("RUUN.Note.jump"));
+    if (sp.range === "jump" && jumpPenalty) notes.push(t("RUUN.Note.jump"));
 
-    const crit = !!main?.crit;
+    const crit = perTargetRolls && needsHitRoll
+      ? hitResults.some(r => r?.success && r.crit)
+      : !!main?.crit;
     const anyHit = entries.length ? entries.some(x => ["hit", "auto"].includes(x.outcome)) : !!main?.success;
     let effect = null;
     const diceParts = [c.dice, c.extraDice ? `${c.extraDice}d6` : ""].filter(Boolean).join(" + ");
@@ -391,13 +469,20 @@ export default class RuunActor extends Actor {
       let flat = c.flat + c.extraFlat + s.bonus.spellDamage;
       if (s.volk === "ork") flat += 1;
       if (o.might) flat += fl(s.attributes.zg.eff / 2);
-      const formula = `${crit ? C.doubleDice(diceParts) : diceParts} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
-      const dr = await new Roll(formula).evaluate();
-      rolls.push(dr);
-      effect = {
-        type: "damage", total: Math.max(0, dr.total), formula, element: sp.element, crit,
-        label: t("RUUN.Card.damageOf", { el: E(sp.element) }), breakdown: dr.result
+      const makeDamageEffect = isCrit => {
+        const formula = `${isCrit ? C.doubleDice(diceParts) : diceParts} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
+        return {
+          type: "damage", total: null, formula, element: sp.element, crit: isCrit,
+          label: t("RUUN.Card.damageOf", { el: E(sp.element) }), breakdown: ""
+        };
       };
+      if (sp.range === "jump") {
+        for (const [index, entry] of entries.entries()) {
+          if (entry.outcome === "hit") entry.effect = makeDamageEffect(!!hitResults[index]?.crit);
+        }
+      } else {
+        effect = makeDamageEffect(crit);
+      }
     } else if (sp.type === "heal") {
       const formula = `${diceParts} + ${c.flat + c.extraFlat}`;
       const hr = await new Roll(formula).evaluate();
@@ -416,7 +501,7 @@ export default class RuunActor extends Actor {
     const card = {
       kind: "spell", title: spell.name, img: spell.img, actorUuid: this.uuid,
       subtitle: `${E(sp.element)} · ${t("RUUN.Card.mpCost", { n: c.cost })} · ${t("RUUN.Card.crystalCharge")}: ${crystal.name}`,
-      rolls: cardRolls, effect, targets: entries, notes,
+      rolls: cardRolls, effect, targets: entries, numberTargets: true, notes,
       melee: sp.range === "touch", parryable: sp.type === "damage"
         || (sp.type === "buff" && sp.buffValue < 0)
     };
@@ -428,6 +513,7 @@ export default class RuunActor extends Actor {
   async applyDamage({ amount, element = "", melee = false, attackerUuid = null, crit = false }) {
     const s = this.system, d = s.derived;
     if (this.statuses.has("dead")) return { dealt: 0, summary: t("RUUN.Card.alreadyDead") };
+    const before = { lp: s.lp.value, temp: s.lp.temp, fate: s.fate.used, dead: false, abilityUsed: s.abilityUsed };
     const bits = [];
     let dmg = Math.max(0, Math.floor(amount));
     if (element && d.resistances.has(element)) { dmg = Math.ceil(dmg / 2); bits.push(t("RUUN.Card.resisted")); }
@@ -438,13 +524,15 @@ export default class RuunActor extends Actor {
 
     const lethal = dmg > 0 && dmg >= s.lp.value + s.lp.temp;
     if (dmg > 0 && s.volk === "halbling" && d.abilityLeft > 0 && (crit || lethal)) {
-      const yes = await DialogV2.confirm({
-        window: { title: t("RUUN.Ability.halbling.title") },
-        content: `<p>${t("RUUN.Dialog.luckPrompt", { name: this.name })}</p>`, rejectClose: false
+      const yes = await C.askUser(C.ownerOf(this), {
+        title: t("RUUN.Ability.halbling.title"),
+        content: `<p>${t("RUUN.Dialog.luckPrompt", { name: this.name })}</p>`,
+        yes: t("RUUN.Ability.halbling.title"), no: t("RUUN.Dialog.noLuck"), icon: "fa-solid fa-clover"
       });
       if (yes) {
         await this.update({ "system.abilityUsed": s.abilityUsed + 1 });
-        return { dealt: 0, summary: t("RUUN.Card.annulled") };
+        C.floatText(this, t("RUUN.Card.annulled"), "buff");
+        return { dealt: 0, summary: t("RUUN.Card.annulled"), before };
       }
     }
 
@@ -462,36 +550,128 @@ export default class RuunActor extends Actor {
         bits.push(t("RUUN.Card.auraBurn", { name: attacker.name }));
       }
     }
+    C.floatText(this, dmg > 0 ? `−${dmg}` : "0", "damage");
     if (hp === 0 && prev > 0) await this._onZeroLp();
+    before.dead = false;
     const summary = [t("RUUN.Card.damageTaken", { n: dmg }), ...bits].join(" · ");
-    return { dealt: dmg, summary };
+    return { dealt: dmg, summary, before };
   }
 
   async applyHealing(amount) {
     const s = this.system;
     const before = s.lp.value;
+    const snapshot = { lp: s.lp.value, temp: s.lp.temp, fate: s.fate.used, dead: this.statuses.has("dead"), abilityUsed: s.abilityUsed };
     const v = Math.min(s.lp.max, before + Math.max(0, amount));
     await this.update({ "system.lp.value": v });
     if (v > 0 && this.statuses.has("dead")) await this.toggleStatusEffect("dead", { active: false });
-    return { summary: t("RUUN.Card.healed", { n: v - before }) };
+    C.floatText(this, `+${v - before}`, "heal");
+    return { summary: t("RUUN.Card.healed", { n: v - before }), before: snapshot };
   }
 
-  async addBuff({ label, attr, value, remaining = 2 }) {
+  /** Buff/Debuff für 2 Kampfrunden. Insgesamt höchstens +2 bzw. −2 je Wert. */
+  async addBuff({ label, attr, value, remaining = RUUN.buffRounds }) {
+    const id = foundry.utils.randomID();
     const buffs = this.system.buffs.map(b => ({ ...b }));
-    buffs.push({ id: foundry.utils.randomID(), label, attr, value, remaining });
+    const total = buffs.filter(b => b.attr === attr).reduce((n, b) => n + b.value, 0) + value;
+    buffs.push({ id, label, attr, value, remaining });
     await this.update({ "system.buffs": buffs });
-    return { summary: t("RUUN.Card.buffApplied") };
+    await this._syncBuffEffects();
+    const name = RUUN.derivedBuffKeys.includes(attr) ? t(`RUUN.Derived.${attr}`) : attrLabel(attr);
+    const capped = Math.abs(total) > RUUN.buffCap;
+    C.floatText(this, `${name} ${value > 0 ? "+" : ""}${value}`, value < 0 ? "debuff" : "buff");
+    const text = t(value < 0 ? "RUUN.Card.debuffApplied" : "RUUN.Card.buffApplied") + (capped ? ` · ${t("RUUN.Card.buffCapped", { cap: RUUN.buffCap })}` : "");
+    return { summary: text, before: { buffId: id } };
   }
 
   async removeBuff(id) {
     await this.update({ "system.buffs": this.system.buffs.filter(b => b.id !== id).map(b => ({ ...b })) });
+    await this._syncBuffEffects();
   }
 
-  /** Wird zu Beginn jeder Kampfrunde aufgerufen. */
+  /** Wird zu Beginn jeder Kampfrunde aufgerufen: Buffs, Debuffs und temporäre Punkte (Drachenblut) laufen 2 Runden. */
   async tickBuffs() {
-    const buffs = this.system.buffs;
-    if (!buffs.length) return;
-    await this.update({ "system.buffs": buffs.map(b => ({ ...b, remaining: b.remaining - 1 })).filter(b => b.remaining > 0) });
+    const s = this.system;
+    const upd = {};
+    if (s.buffs.length) upd["system.buffs"] = s.buffs.map(b => ({ ...b, remaining: b.remaining - 1 })).filter(b => b.remaining > 0);
+    if (s.tempRounds > 0) {
+      upd["system.tempRounds"] = s.tempRounds - 1;
+      if (s.tempRounds - 1 <= 0) Object.assign(upd, { "system.lp.temp": 0, "system.mp.temp": 0 });
+    }
+    if (!Object.keys(upd).length) return;
+    await this.update(upd);
+    await this._syncBuffEffects();
+  }
+
+  /** Alles, was nur im Kampf gilt, beenden (Kampfende, Rasten). */
+  async clearTimed() {
+    const s = this.system;
+    await this.update({
+      "system.buffs": [], "system.tempRounds": 0, "system.lp.temp": 0, "system.mp.temp": 0,
+      "system.actions.value": s.actions.max, "system.reactions.value": s.reactions.max, "system.moved": 0, "system.sprinted": false
+    });
+    await this._syncBuffEffects();
+  }
+
+  /** Beginn einer neuen Kampfrunde. */
+  async resetRound() {
+    const s = this.system;
+    await this.update({
+      "system.actions.value": s.actions.max, "system.reactions.value": s.reactions.max,
+      "system.moved": 0, "system.sprinted": false
+    });
+  }
+
+  /** Macht einen angewendeten Schaden/Heilung/Buff rückgängig. */
+  async undoApplied(snap) {
+    if (snap.buffId) return this.removeBuff(snap.buffId);
+    await this.update({
+      "system.lp.value": snap.lp, "system.lp.temp": snap.temp, "system.fate.used": snap.fate, "system.abilityUsed": snap.abilityUsed
+    });
+    if (!snap.dead && this.statuses.has("dead")) {
+      await this.toggleStatusEffect("dead", { active: false });
+      for (const c of game.combat?.combatants ?? []) if (c.actorId === this.id && c.defeated) await c.update({ defeated: false });
+    }
+    C.floatText(this, "↺", "buff");
+  }
+
+  /** Sichtbare Symbole am Token für Buffs/Debuffs (ändern keine Spielwerte). */
+  async _syncBuffEffects() {
+    try {
+      const buffs = this.system.buffs;
+      const have = this.effects.filter(e => e.getFlag("ruun", "buffId"));
+      const stale = have.filter(e => !buffs.some(b => b.id === e.getFlag("ruun", "buffId"))).map(e => e.id);
+      if (stale.length) await this.deleteEmbeddedDocuments("ActiveEffect", stale);
+      const missing = buffs.filter(b => !have.some(e => e.getFlag("ruun", "buffId") === b.id));
+      if (missing.length) {
+        await this.createEmbeddedDocuments("ActiveEffect", missing.map(b => {
+          const name = RUUN.derivedBuffKeys.includes(b.attr) ? t(`RUUN.Derived.${b.attr}`) : attrLabel(b.attr);
+          return {
+            name: `${b.label}: ${name} ${b.value > 0 ? "+" : ""}${b.value}`,
+            img: b.value < 0 ? "icons/svg/downgrade.svg" : "icons/svg/upgrade.svg",
+            flags: { ruun: { buffId: b.id } }
+          };
+        }));
+      }
+    } catch (err) {
+      console.warn("Ruun | Effekt-Symbol konnte nicht synchronisiert werden", err);
+    }
+  }
+
+  /** Schmerzstufe als Token-Symbol. */
+  async _syncPainEffect() {
+    try {
+      const stage = this.system.derived?.pain ?? 0;
+      const existing = this.effects.find(e => e.getFlag("ruun", "pain") !== undefined);
+      if (!stage) return void (await existing?.delete());
+      const name = t("RUUN.Sheet.painStage", { n: stage });
+      if (!existing) {
+        await this.createEmbeddedDocuments("ActiveEffect", [{ name, img: "icons/svg/blood.svg", flags: { ruun: { pain: stage } } }]);
+      } else if (existing.getFlag("ruun", "pain") !== stage) {
+        await existing.update({ name, "flags.ruun.pain": stage });
+      }
+    } catch (err) {
+      console.warn("Ruun | Schmerz-Symbol konnte nicht gesetzt werden", err);
+    }
   }
 
   async _onZeroLp() {
@@ -561,7 +741,9 @@ export default class RuunActor extends Actor {
     const nlp = Math.min(s.lp.max, s.lp.value + lp), nmp = Math.min(s.mp.max, s.mp.value + mp);
     upd["system.lp.value"] = nlp;
     upd["system.mp.value"] = nmp;
+    Object.assign(upd, { "system.buffs": [], "system.tempRounds": 0, "system.lp.temp": 0, "system.mp.temp": 0 });
     await this.update(upd);
+    await this._syncBuffEffects();
     await this._chatNote(t(`RUUN.Rest.msg_${kind}`, { name: this.name, lp: nlp - s.lp.value, mp: nmp - s.mp.value }));
   }
 
@@ -576,6 +758,7 @@ export default class RuunActor extends Actor {
       case "zwerg": {
         await use();
         await this.update({ "system.buffs": s.buffs.filter(b => b.value >= 0).map(b => ({ ...b })) });
+        await this._syncBuffEffects();
         const ids = this.effects.filter(ef => ef.statuses.size).map(ef => ef.id);
         if (ids.length) await this.deleteEmbeddedDocuments("ActiveEffect", ids);
         return this._chatNote(t("RUUN.Ability.zwerg.msg", { name: this.name }));
@@ -586,20 +769,28 @@ export default class RuunActor extends Actor {
       case "dragoner": {
         const n = 10 + s.level;
         await use();
-        await this.update({ "system.lp.temp": n, "system.mp.temp": n });
+        await this.update({ "system.lp.temp": n, "system.mp.temp": n, "system.tempRounds": RUUN.buffRounds });
         return this._chatNote(t("RUUN.Ability.dragoner.msg", { name: this.name, n }));
       }
       case "tiefling": {
-        if (!(await this._spend("reactions"))) return;
-        await use();
-        const roll = await new Roll("2d6").evaluate();
-        await C.postCard({
-          kind: "ability", title, img: this.img, actorUuid: this.uuid, rolls: [], parryable: false,
-          effect: { type: "damage", total: roll.total, formula: "2d6", element: "feuer", crit: false, label: t("RUUN.Card.damageOf", { el: E("feuer") }), breakdown: roll.result },
-          targets: C.getTargets().map(tg => C.targetEntry(tg.actor, "auto"))
-        }, { rolls: [roll], actor: this });
+        const targets = C.getTargets();
+        if (!targets.length) return ui.notifications.warn(t("RUUN.Warn.selectTarget"));
+        return this.vergeltungsfeuer(targets);
       }
     }
+  }
+
+  /** Tiefling-Aktiv: 2W6 Feuerschaden als Reaktion auf den Angreifer. */
+  async vergeltungsfeuer(targets) {
+    if (this.system.derived.abilityLeft <= 0) return ui.notifications.warn(t("RUUN.Warn.noAbility"));
+    if (!(await this._spend("reactions"))) return;
+    await this.update({ "system.abilityUsed": this.system.abilityUsed + 1 });
+    const roll = await new Roll("2d6").evaluate();
+    await C.postCard({
+      kind: "ability", title: t("RUUN.Ability.tiefling.title"), img: this.img, actorUuid: this.uuid, rolls: [], parryable: false,
+      effect: { type: "damage", total: roll.total, formula: "2d6", element: "feuer", crit: false, label: t("RUUN.Card.damageOf", { el: E("feuer") }), breakdown: roll.result },
+      targets: targets.map(tg => C.targetEntry(tg.actor, "auto"))
+    }, { rolls: [roll], actor: this });
   }
 
   async resetFate() {
@@ -607,8 +798,76 @@ export default class RuunActor extends Actor {
     await this._chatNote(t("RUUN.Fate.reset", { name: this.name }));
   }
 
+  /** Sprint: 1 Aktion für doppelte Bewegung (20 m statt 10 m). */
   async sprint() {
-    if (!(await this._spend("actions"))) return;
+    if (this.system.sprinted) return ui.notifications.info(t("RUUN.Move.alreadySprinted"));
+    if (!(await this._spend("actions"))) return false;
+    await this.update({ "system.sprinted": true });
     await this._chatNote(t("RUUN.Combat.sprintMsg", { name: this.name }));
+    return true;
+  }
+
+  /** Zählt zurückgelegte Meter in der Runde (10 m frei, 20 m mit Sprint) und bietet bei Überschreitung den Sprint an. */
+  async addMovement(dist) {
+    const moved = Math.round((this.system.moved + dist) * 10) / 10;
+    await this.update({ "system.moved": moved });
+    if (moved <= this.system.derived.moveLimit) return;
+    if (!this.system.sprinted && this.system.actions.value > 0) {
+      const yes = await C.askLocal({
+        title: t("RUUN.Move.title"), content: `<p>${t("RUUN.Move.exceeded", { name: this.name, moved, free: 10 })}</p>`,
+        yes: t("RUUN.Move.useSprint"), no: t("RUUN.Move.no"), icon: "fa-solid fa-person-running"
+      });
+      if (yes && (await this.sprint()) && moved <= 20) return;
+    }
+    ui.notifications.warn(t("RUUN.Move.over", { name: this.name, moved, limit: this.system.derived.moveLimit }));
+  }
+
+  /** Zauber: Reichweiten prüfen (Nahkampf 1 m oder Fernkampf) und Flächen in Ziele umwandeln. Null = nichts zu treffen. */
+  async _resolveSpellTargets(spell, targets, o) {
+    const sp = spell.system, c = sp.calc, notes = [];
+    const nameOf = tg => tg.token?.name ?? tg.actor.name;
+    const check = game.settings.get("ruun", "checkRange");
+    const reachOk = d => (c.ranged ? d <= c.meters : G.inMelee(d));
+    const distTo = tg => {
+      if (tg.actor === this) return 0;
+      const me = G.tokenDocOf(this), targetDoc = tg.token?.document ?? tg.token ?? G.tokenDocOf(tg.actor);
+      return me && targetDoc ? G.edgeDistance(me, targetDoc) : G.distanceBetween(this, tg.actor);
+    };
+    if (sp.range === "area") {
+      const center = o.centerPoint;
+      if (!center) return null;
+      if (check) {
+        const d = G.distanceToPoint(this, center);
+        if (d !== null && !reachOk(d)) { ui.notifications.warn(t("RUUN.Warn.spellOutOfRange")); return null; }
+      }
+      G.flashTemplate(center, c.radius, ELEMENT_COLORS[sp.element], 60000);
+      const harmful = sp.type === "damage" || (sp.type === "buff" && sp.buffValue < 0);
+      const disposition = C.dispositionOf(this);
+      const inside = G.tokensWithinPoint(center, c.radius, d => !isDead(d.actor) && d.actor !== this
+        && (harmful ? C.dispositionOf(d.actor) !== disposition : C.dispositionOf(d.actor) === disposition))
+        .map(d => ({ token: d, actor: d.actor }));
+      if (!inside.length) { ui.notifications.warn(t("RUUN.Warn.noTargetsInArea")); return null; }
+      notes.push(t("RUUN.Note.area", { n: inside.length, r: c.radius }));
+      return { targets: inside, notes };
+    }
+    if (!check) return { targets, notes };
+    const kept = [];
+    for (const tg of targets) {
+      const d = distTo(tg);
+      let ok = true;
+      if (d !== null) {
+        if (sp.range === "jump" && kept.length) {
+          const previous = kept.at(-1);
+          const prevDoc = previous.token?.document ?? previous.token ?? G.tokenDocOf(previous.actor);
+          const targetDoc = tg.token?.document ?? tg.token ?? G.tokenDocOf(tg.actor);
+          const hop = prevDoc && targetDoc ? G.edgeDistance(prevDoc, targetDoc) : G.distanceBetween(previous.actor, tg.actor); // Sprungweite 2 m
+          ok = hop === null || hop <= 2.5;
+        } else ok = reachOk(d);
+      }
+      if (ok) kept.push(tg);
+      else notes.push(t("RUUN.Note.outOfRange", { name: nameOf(tg) }));
+    }
+    if (!kept.length) { ui.notifications.warn(t("RUUN.Warn.spellOutOfRange")); return null; }
+    return { targets: kept, notes };
   }
 }

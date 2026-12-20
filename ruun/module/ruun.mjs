@@ -5,6 +5,9 @@ import RuunItem from "./item.mjs";
 import { RuunActorSheet, RuunItemSheet } from "./sheets.mjs";
 import { registerChat } from "./chat.mjs";
 import { registerCombatHooks } from "./combat.mjs";
+import { registerReactionHooks } from "./reactions.mjs";
+import { registerMacroHooks, pinItem, runMacro } from "./macros.mjs";
+import { importDefaults, offerDefaults, registerDefaultsButton } from "./defaults.mjs";
 
 Hooks.once("init", () => {
   console.log("Ruun | Initialisiere das Ruun Regelwerk (Version 7)");
@@ -29,7 +32,7 @@ Hooks.once("init", () => {
 
   const sheets = foundry.applications.apps.DocumentSheetConfig;
   sheets.registerSheet(foundry.documents.Actor, "ruun", RuunActorSheet, {
-    types: ["character", "npc", "npcFriendly", "npcHostile", "boss"], makeDefault: true, label: "RUUN.Sheet.actor"
+    types: ["character", "npcFriendly", "npcHostile", "boss"], makeDefault: true, label: "RUUN.Sheet.actor"
   });
   sheets.registerSheet(foundry.documents.Item, "ruun", RuunItemSheet, {
     makeDefault: true, label: "RUUN.Sheet.item"
@@ -43,6 +46,27 @@ Hooks.once("init", () => {
     name: "RUUN.Settings.autoApply", hint: "RUUN.Settings.autoApplyHint",
     scope: "world", config: true, type: Boolean, default: true
   });
+  game.settings.register("ruun", "parryPrompt", {
+    name: "RUUN.Settings.parryPrompt", hint: "RUUN.Settings.parryPromptHint",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  game.settings.register("ruun", "checkRange", {
+    name: "RUUN.Settings.checkRange", hint: "RUUN.Settings.checkRangeHint",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  game.settings.register("ruun", "autoOpportunity", {
+    name: "RUUN.Settings.autoOpportunity", hint: "RUUN.Settings.autoOpportunityHint",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  game.settings.register("ruun", "trackMovement", {
+    name: "RUUN.Settings.trackMovement", hint: "RUUN.Settings.trackMovementHint",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  game.settings.register("ruun", "reactionOffers", {
+    name: "RUUN.Settings.reactionOffers", hint: "RUUN.Settings.reactionOffersHint",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  game.settings.register("ruun", "defaultsOffered", { scope: "world", config: false, type: Boolean, default: false });
   game.settings.register("ruun", "parrySpells", {
     name: "RUUN.Settings.parrySpells", hint: "RUUN.Settings.parrySpellsHint",
     scope: "world", config: true, type: Boolean, default: false
@@ -51,6 +75,8 @@ Hooks.once("init", () => {
     name: "RUUN.Settings.badThings", hint: "RUUN.Settings.badThingsHint",
     scope: "world", config: true, type: String, default: ""
   });
+
+  game.ruun = { importDefaults, runMacro, pinItem };
 
   const esc = Handlebars.escapeExpression;
   Handlebars.registerHelper("ruunOptions", (list, selected, blank) => {
@@ -70,9 +96,10 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
-  for (const actor of game.actors.filter(a => a.type === "npc" && ["normal", "elite"].includes(a.system.npcType))) {
-    await actor.update({ "system.npcType": "hostile" });
-  }
   registerChat();
   registerCombatHooks();
+  registerReactionHooks();
+  registerMacroHooks();
+  registerDefaultsButton();
+  await offerDefaults();
 });

@@ -26,7 +26,8 @@ async function onBuilderSubmit(event, form, formData) {
     img: "icons/svg/aura.svg",
     system: {
       element: o.element, type: o.type, buffAttr: o.buffAttr, buffValue: Number(o.buffValue) || 0,
-      range: o.range, rangeUnits: Number(o.rangeUnits) || 1, traits, prepared, approved: game.user.isGM
+      range: o.range, rangeUnits: Number(o.rangeUnits) || 1, reachRanged: !!o.reachRanged,
+      distanceUnits: Number(o.distanceUnits) || 1, traits, prepared, approved: game.user.isGM
     }
   };
   const [item] = await actor.createEmbeddedDocuments("Item", [data]);
@@ -77,6 +78,7 @@ export class SpellBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     const canAddDice = ["damage", "heal"].includes(o.type);
     const calc = computeSpell({
       element: o.element, type: o.type, range: o.range, rangeUnits: Number(o.rangeUnits) || 1,
+      reachRanged: !!o.reachRanged, distanceUnits: Number(o.distanceUnits) || 1,
       traits: {
         a: { text: o.t1, dice: canAddDice ? Number(o.t1Dice) || 0 : 0 },
         b: { text: o.t2, dice: canAddDice ? Number(o.t2Dice) || 0 : 0 },
@@ -94,11 +96,15 @@ export class SpellBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     if (o.type === "damage") effect = `${dice}${flat ? ` + ${flat}` : ""} ${t("RUUN.Builder.damage")}`;
     if (o.type === "heal") effect = `${dice}${flat ? ` + ${flat}` : ""} ${t("RUUN.Builder.heal")}`;
     if (o.type === "buff") effect = t("RUUN.Builder.buffInfo");
-    const reach = { ranged: `${calc.meters} m`, area: `${calc.radius} m ${t("RUUN.Builder.radius")}`, jump: `${calc.targets} ${t("RUUN.Builder.targets")}`, touch: t("RUUN.Range.touch") }[o.range];
+    let reach = { ranged: `${calc.meters} m`, area: `${calc.radius} m ${t("RUUN.Builder.radius")}`, jump: `${calc.targets} ${t("RUUN.Builder.targets")}`, touch: t("RUUN.Range.touch") }[o.range];
+    const shape = o.range === "area" || o.range === "jump";
+    if (shape) reach += calc.ranged ? ` · ${t("RUUN.Builder.rangedAt", { m: calc.meters })}` : ` · ${t("RUUN.Range.touch")}`;
     q("[data-effect]").textContent = `${effect} · ${reach}`;
     q("[data-buff]").hidden = o.type !== "buff";
     this.element.querySelectorAll("[data-trait-dice]").forEach(el => { el.hidden = !canAddDice; });
     q("[data-units]").hidden = o.range === "touch";
+    q("[data-reach]").hidden = !shape;
+    q("[data-distance]").hidden = !(shape && o.reachRanged);
   }
 }
 

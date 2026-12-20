@@ -82,6 +82,12 @@
         {{#if showUnits}}
         <label>{{localize "RUUN.Builder.units"}} <input type="number" name="system.rangeUnits" value="{{system.rangeUnits}}" min="1" max="10"></label>
         {{/if}}
+        {{#if showReach}}
+        <label class="inline"><input type="checkbox" name="system.reachRanged"{{#if system.reachRanged}} checked{{/if}}> {{localize "RUUN.Builder.reachRanged"}}</label>
+        {{/if}}
+        {{#if showDistance}}
+        <label>{{localize "RUUN.Builder.distanceUnits"}} <input type="number" name="system.distanceUnits" value="{{system.distanceUnits}}" min="1" max="10"></label>
+        {{/if}}
         {{#if showBuff}}
         <label>{{localize "RUUN.Builder.buffAttr"}}
           <select name="system.buffAttr">{{ruunOptions buffAttrOptions system.buffAttr}}</select></label>

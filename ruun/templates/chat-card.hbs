@@ -12,6 +12,7 @@
     <span class="rc-label">{{this.label}}</span>
     <span class="rc-die">{{this.natural}}</span>
     {{#if this.pain}}<span class="rc-mod">+{{this.pain}} {{localize "RUUN.Card.pain"}}</span>{{/if}}
+    {{#if this.modifierLabel}}<span class="rc-mod">{{this.modifierLabel}}</span>{{/if}}
     <span class="rc-total">= {{this.total}} ≤ {{this.threshold}}</span>
     <strong class="rc-result">{{this.resultLabel}}</strong>
   </div>
@@ -21,9 +22,9 @@
 
   {{#if card.effect}}
   <div class="rc-effect {{card.effect.type}}{{#if card.effect.crit}} crit{{/if}}">
-    <span class="rc-amount">{{card.effect.total}}</span>
+    <span class="rc-amount">{{#if card.effect.pending}}?{{else}}{{card.effect.total}}{{/if}}</span>
     <span class="rc-eff-label">{{card.effect.label}}{{#if card.effect.crit}} · {{localize "RUUN.Card.critical"}}{{/if}}</span>
-    {{#if card.effect.formula}}<span class="rc-formula">{{card.effect.formula}} = {{card.effect.breakdown}}</span>{{else}}{{#if card.effect.breakdown}}<span class="rc-formula">{{card.effect.breakdown}}</span>{{/if}}{{/if}}
+    {{#if card.effect.pending}}<span class="rc-formula">{{card.effect.formula}} · {{localize "RUUN.Card.rollAfterParry"}}</span>{{else}}{{#if card.effect.formula}}<span class="rc-formula">{{card.effect.formula}} = {{card.effect.breakdown}}</span>{{else}}{{#if card.effect.breakdown}}<span class="rc-formula">{{card.effect.breakdown}}</span>{{/if}}{{/if}}{{/if}}
   </div>
   {{/if}}
 
@@ -31,19 +32,22 @@
   <ul class="rc-targets">
     {{#each card.targets}}
     <li class="{{this.cls}}">
+      {{#if this.targetNumber}}<span class="rc-target-number">{{this.targetNumber}}</span>{{/if}}
       <img src="{{this.img}}" alt="">
       <span class="rc-tname">{{this.name}}</span>
       {{#if this.attackLabel}}<span class="rc-sub">{{this.attackLabel}}</span>{{/if}}
+      {{#if this.modifierLabel}}<span class="rc-target-mod">{{this.modifierLabel}}</span>{{/if}}
       <span class="rc-status">{{this.statusLabel}}</span>
       {{#if this.showEffect}}
       <span class="rc-effect {{this.resolvedEffect.type}}{{#if this.resolvedEffect.crit}} crit{{/if}}">
-        <span class="rc-amount">{{this.resolvedEffect.total}}</span>
+        <span class="rc-amount">{{#if this.resolvedEffect.pending}}?{{else}}{{this.resolvedEffect.total}}{{/if}}</span>
         <span class="rc-eff-label">{{this.resolvedEffect.label}}{{#if this.resolvedEffect.crit}} · {{localize "RUUN.Card.critical"}}{{/if}}</span>
-        <span class="rc-formula">{{this.resolvedEffect.formula}} = {{this.resolvedEffect.breakdown}}</span>
+        <span class="rc-formula">{{#if this.resolvedEffect.pending}}{{this.resolvedEffect.formula}} · {{localize "RUUN.Card.rollAfterParry"}}{{else}}{{this.resolvedEffect.formula}} = {{this.resolvedEffect.breakdown}}{{/if}}</span>
       </span>
       {{/if}}
       {{#if this.showParry}}<button type="button" data-ruun-action="parry" data-index="{{this.index}}" data-perm="owner" data-uuid="{{this.actorUuid}}"><i class="fa-solid fa-shield-halved"></i> {{localize "RUUN.Combat.parry"}}</button>{{/if}}
       {{#if this.showApply}}<button type="button" data-ruun-action="apply" data-index="{{this.index}}" data-perm="gm"><i class="fa-solid fa-check"></i> {{localize "RUUN.Card.apply"}}</button>{{/if}}
+      {{#if this.showUndo}}<button type="button" data-ruun-action="undo" data-index="{{this.index}}" data-perm="gm" title="{{localize 'RUUN.Card.undoHint'}}"><i class="fa-solid fa-rotate-left"></i> {{localize "RUUN.Card.undo"}}</button>{{/if}}
     </li>
     {{/each}}
   </ul>

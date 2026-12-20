@@ -26,6 +26,10 @@
         <select name="range">{{ruunOptions ranges "touch"}}</select>
         <label data-units hidden>{{localize "RUUN.Builder.units"}} <input type="number" name="rangeUnits" value="1" min="1" max="10"></label>
       </div>
+      <div class="row">
+        <label data-reach hidden class="inline"><input type="checkbox" name="reachRanged"> {{localize "RUUN.Builder.reachRanged"}}</label>
+        <label data-distance hidden>{{localize "RUUN.Builder.distanceUnits"}} <input type="number" name="distanceUnits" value="1" min="1" max="10"></label>
+      </div>
     </fieldset>
 
     <fieldset>

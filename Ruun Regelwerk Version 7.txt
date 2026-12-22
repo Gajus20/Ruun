@@ -206,7 +206,9 @@ ZAUBER-BAUKASTEN (Stelle Zauber aus 4 Bausteinen zusammen):
    - Übersprung:           1 Mana für je 2 Ziele (maximal 4 Ziele)
                            Reichweite des Übersprunges beträgt 2 Meter
                            -1 auf Treffen pro nächstes Ziel
-                           (nur wenn das Ziel davor getroffen wurde)
+                           (nur wenn das Ziel davor getroffen wurde und
+                           wenn das Ziel verfehlt wurde wird mit dem nächsten
+                           weiter gemacht bis alle Ziele abgehandelt wurden)
 
 4. Eigenschaften hinzufügen (max. 3 Eigenschaften):
    - 1. Eigenschaft:  +2 Mana

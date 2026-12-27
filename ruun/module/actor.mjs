@@ -246,8 +246,16 @@ export default class RuunActor extends Actor {
   }
 
   async attack(weapon, { params = null, retry = false, target: targetOverride = null, preset = null } = {}) {
-    const target = targetOverride ?? (retry ? C.getTargets()[0] ?? null : await G.pickTarget(t("RUUN.Dialog.pickTarget")));
-    if (!target && !retry) return;
+    let target = targetOverride;
+    if (!target && retry) {
+      const again = params?.targetUuid ? await C.resolveActor(params.targetUuid) : null;
+      target = again ? { token: G.tokenDocOf(again), actor: again } : (C.getTargets()[0] ?? null);
+    }
+    if (!target && !retry) {
+      const reach = game.settings.get("ruun", "checkRange") ? (weapon.system.ranged ? 100 : "melee") : null;
+      target = await G.pickTarget(t("RUUN.Dialog.pickTarget"), { actor: this, reach });
+      if (!target) return;
+    }
     if (retry) {
       return this._performAttack(weapon, params, target, !!params.second, null, {
         actorUuid: this.uuid, abilityUses: 1
@@ -333,7 +341,7 @@ export default class RuunActor extends Actor {
       melee: results.every(result => !result.ranged), parryable: true, resourceUndo
     };
     if (s.volk === "mensch" && !dualWield && !results[0].r.success && d.abilityLeft > 0) {
-      card.retry = { kind: "attack", weaponUuid: weapon.uuid, params: { ...o, secondId: "", second } };
+      card.retry = { kind: "attack", weaponUuid: weapon.uuid, params: { ...o, secondId: "", second, targetUuid: target?.actor?.uuid } };
     }
     await C.postCard(card, { rolls, actor: this });
   }
@@ -382,14 +390,19 @@ export default class RuunActor extends Actor {
     if (s.mp.value + s.mp.temp < c.cost) return ui.notifications.warn(t("RUUN.Warn.noMana"));
 
     let targets = [], centerPoint = null;
+    const pickReach = game.settings.get("ruun", "checkRange") ? (c.ranged ? c.meters : "melee") : null;
     if (isArea) {
-      centerPoint = await G.pickPoint(t("RUUN.Dialog.pickAreaCenter"));
+      centerPoint = await G.pickPoint(t("RUUN.Dialog.pickAreaCenter"), {
+        actor: this, reach: pickReach, radius: c.radius, color: ELEMENT_COLORS[sp.element]
+      });
       if (!centerPoint) return;
     } else if (sp.range === "jump") {
-      targets = await G.pickOrderedTargets(c.targets, t("RUUN.Dialog.pickOrderedTargets", { max: c.targets }));
+      targets = await G.pickOrderedTargets(c.targets, t("RUUN.Dialog.pickOrderedTargets", { max: c.targets }), {
+        actor: this, reach: pickReach, hop: 2
+      });
       if (!targets?.length) return;
     } else {
-      const target = await G.pickTarget(t("RUUN.Dialog.pickTarget"));
+      const target = await G.pickTarget(t("RUUN.Dialog.pickTarget"), { actor: this, reach: pickReach });
       if (!target) return;
       targets = [target];
     }
@@ -501,7 +514,7 @@ export default class RuunActor extends Actor {
         hitResults[index] = r;
         main ??= r;
         entries.push(C.targetEntry(tg.actor, r.success ? "hit" : "miss", { targetNumber }));
-        if (r.success && sp.range === "jump") jumpPenalty += 2;
+        if (r.success && sp.range === "jump") jumpPenalty += 1;
       }
     } else {
       if (needsHitRoll) {
@@ -627,6 +640,22 @@ export default class RuunActor extends Actor {
     before.dead = false;
     const summary = [t("RUUN.Card.damageTaken", { n: dmg }), ...bits].join(" · ");
     return { dealt: dmg, summary, before };
+  }
+
+  /** Token-Balken und Direktänderungen berücksichtigen temporäre Punkte: Verluste mindern zuerst die temporären Punkte. */
+  async modifyTokenAttribute(attribute, value, isDelta = false, isBar = true) {
+    const pool = ["lp", "mp"].includes(attribute) ? this.system[attribute] : null;
+    if (!pool || !isBar || !pool.temp) return super.modifyTokenAttribute(attribute, value, isDelta, isBar);
+    const combined = pool.value + pool.temp;
+    const next = Math.max(0, Math.min(pool.max + pool.temp, isDelta ? combined + value : value));
+    let newValue = pool.value, newTemp = pool.temp;
+    if (next >= combined) newValue = Math.min(pool.max, pool.value + (next - combined));
+    else {
+      const loss = combined - next, absorbed = Math.min(pool.temp, loss);
+      newTemp = pool.temp - absorbed;
+      newValue = Math.max(0, pool.value - (loss - absorbed));
+    }
+    return this.update({ [`system.${attribute}.value`]: newValue, [`system.${attribute}.temp`]: newTemp });
   }
 
   async applyHealing(amount) {
@@ -939,7 +968,7 @@ export default class RuunActor extends Actor {
     const kept = [];
     for (const tg of targets) {
       const d = distTo(tg);
-      let ok = true;
+      let ok = true, hopFail = null;
       if (d !== null) {
         if (sp.range === "jump" && kept.length) {
           const previous = kept.at(-1);
@@ -947,10 +976,15 @@ export default class RuunActor extends Actor {
           const targetDoc = tg.token?.document ?? tg.token ?? G.tokenDocOf(tg.actor);
           const hop = prevDoc && targetDoc ? G.edgeDistance(prevDoc, targetDoc) : G.distanceBetween(previous.actor, tg.actor); // Sprungweite 2 m
           ok = hop === null || hop <= 2.5;
+          if (!ok) hopFail = { prev: nameOf(previous), dist: Math.round(hop * 10) / 10 };
         } else ok = reachOk(d);
       }
       if (ok) kept.push(tg);
-      else notes.push(t("RUUN.Note.outOfRange", { name: nameOf(tg) }));
+      else if (hopFail) {
+        const msg = t("RUUN.Note.outOfHop", { name: nameOf(tg), ...hopFail });
+        notes.push(msg);
+        ui.notifications.warn(msg);
+      } else notes.push(t("RUUN.Note.outOfRange", { name: nameOf(tg) }));
     }
     if (!kept.length) { ui.notifications.warn(t("RUUN.Warn.spellOutOfRange")); return null; }
     return { targets: kept, notes };

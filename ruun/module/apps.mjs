@@ -25,7 +25,8 @@ async function onBuilderSubmit(event, form, formData) {
     type: "spell",
     img: "icons/svg/aura.svg",
     system: {
-      element: o.element, type: o.type, buffAttr: o.buffAttr, buffValue: Number(o.buffValue) || 0,
+      element: o.element, type: o.type, buffAttr: o.buffAttr,
+      buffValue: Math.max(-(RUUN.elements[o.element]?.strong ? 2 : 1), Math.min(RUUN.elements[o.element]?.strong ? 2 : 1, Number(o.buffValue) || 0)),
       range: o.range, rangeUnits: Number(o.rangeUnits) || 1, reachRanged: !!o.reachRanged,
       distanceUnits: Number(o.distanceUnits) || 1, traits, prepared, approved: game.user.isGM
     }
@@ -101,6 +102,11 @@ export class SpellBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
     if (shape) reach += calc.ranged ? ` · ${t("RUUN.Builder.rangedAt", { m: calc.meters })}` : ` · ${t("RUUN.Range.touch")}`;
     q("[data-effect]").textContent = `${effect} · ${reach}`;
     q("[data-buff]").hidden = o.type !== "buff";
+    const input = q("[name=buffValue]");
+    input.min = -calc.buffMax;
+    input.max = calc.buffMax;
+    if (Math.abs(Number(input.value)) > calc.buffMax) input.value = Math.sign(Number(input.value)) * calc.buffMax;
+    q("[data-buff-limit]").textContent = t("RUUN.Builder.buffLimit", { max: calc.buffMax });
     this.element.querySelectorAll("[data-trait-dice]").forEach(el => { el.hidden = !canAddDice; });
     q("[data-units]").hidden = o.range === "touch";
     q("[data-reach]").hidden = !shape;

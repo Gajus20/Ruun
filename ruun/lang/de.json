@@ -219,7 +219,8 @@
       "copper": "Kupfer",
       "crystalCountHint": "Anzahl aus den Manakristallen im Magie-Reiter.",
       "notes": "Notizen",
-      "tempRoundsHint": "Verbleibende Kampfrunden der temporären Punkte"
+      "tempRoundsHint": "Verbleibende Kampfrunden der temporären Punkte",
+      "tempShort": "Temp"
     },
     "Combat": {
       "quick": "Schnellaktionen",
@@ -288,7 +289,7 @@
       "range": "Reichweite",
       "units": "Stufen (50 m / 2 m Radius / 2 Ziele)",
       "buffAttr": "Veränderter Wert",
-      "buffValue": "Änderung (max. ±2)",
+      "buffValue": "Änderung",
       "traits": "Eigenschaften",
       "traitsHint": "Kosten: 1. Eigenschaft +2 MP, 2. +4 MP, 3. +6 MP. Bei Schaden und Heilung kann jede Eigenschaft zusätzlich +1D6 geben. Eigenschaften mit Zusatzwürfeln muss der SL genehmigen.",
       "trait1": "1. Eigenschaft (+2 MP)",
@@ -310,7 +311,8 @@
       "distanceUnits": "Reichweite (Stufen à 50 m)",
       "rangedAt": "Fernkampf bis {m} m",
       "ranged": "Fernkampf",
-      "melee": "Nahkampf"
+      "melee": "Nahkampf",
+      "buffLimit": "Bei diesem Element höchstens ±{max} (Wasser, Erde, Feuer, Luft ±1; Eisen, Natur, Licht, Sturm ±2)"
     },
     "LevelUp": {
       "title": "Stufenaufstieg",
@@ -386,7 +388,8 @@
       "finteCrit": "Finte: automatisch kritisch",
       "jump": "Übersprung: jeder Treffer erschwert den nächsten Wurf um 2",
       "area": "Fläche: {n} Ziel(e) im Radius von {r} m",
-      "outOfRange": "{name} ist außer Reichweite"
+      "outOfRange": "{name} ist außer Reichweite",
+      "outOfHop": "{name} liegt {dist} m von {prev} entfernt (Sprungweite 2 m) und wird nicht getroffen"
     },
     "Card": {
       "crit": "Kritischer Erfolg",
@@ -441,7 +444,8 @@
       "undo": "Rückgängig",
       "undoHint": "Schaden, Heilung oder Effekt zurücknehmen",
       "undone": "Rückgängig gemacht",
-      "rollAfterParry": "wird nach der Parade gewürfelt"
+      "rollAfterParry": "wird nach der Parade gewürfelt",
+      "stacked": "Mehrere Modifikatoren wirken zusammen: {parts} = {total}"
     },
     "Fate": {
       "title": "Schicksalswurf",
@@ -485,7 +489,8 @@
       "outOfReach": "Ziel außer Nahkampfreichweite: {dist} m (Nahkampf 1 m).",
       "spellOutOfRange": "Kein Ziel in Reichweite des Zaubers.",
       "jumpOrder": "Vergib jede Position nur einmal und wähle mindestens ein Ziel.",
-      "canvasUnavailable": "Die Szene ist nicht bereit. Zielauswahl auf der Karte ist nicht möglich."
+      "canvasUnavailable": "Die Szene ist nicht bereit. Zielauswahl auf der Karte ist nicht möglich.",
+      "noGM": "Es ist kein Spielleiter online. Schaden, Heilung und Paraden können nicht angewendet werden."
     },
     "Settings": {
       "autoActions": "Aktionen automatisch zählen",
@@ -505,18 +510,22 @@
       "reactionOffers": "Völker-Reaktionen anbieten",
       "reactionOffersHint": "Bietet Elfen die Finte nach einem Fehlangriff und Tieflingen das Vergeltungsfeuer nach einem Treffer an.",
       "trackMovement": "Bewegung zählen",
-      "trackMovementHint": "Zählt im Kampf die Meter pro Runde (10 m frei, 20 m mit Sprint) und bietet bei Überschreitung den Sprint an."
+      "trackMovementHint": "Zählt im Kampf die Meter pro Runde (10 m frei, 20 m mit Sprint) und bietet bei Überschreitung den Sprint an.",
+      "buffLabels": "Buffs über dem Token anzeigen",
+      "buffLabelsHint": "Zeigt aktive Buffs, Debuffs und temporäre Punkte als kleine Plaketten über jedem sichtbaren Token (Wert und Restrunden). Gilt nur für dich."
     },
     "Defaults": {
       "title": "Ruun-Standardinhalte",
       "button": "Ruun-Standardinhalte importieren",
-      "prompt": "Soll ich Standardausrüstung (Waffen, Rüstungen, Schilde, Manakristalle), Beispielzauber, eine Tabelle „Schlimme Dinge“ und Makros (Parade, Proben, Rasten) anlegen? Du kannst das später über den Knopf im Gegenstands-Verzeichnis nachholen.",
+      "prompt": "Soll ich Standardausrüstung (Waffen, Rüstungen, Schilde, Manakristalle), Beispielzauber, eine Tabelle „Schlimme Dinge“, Makros (Parade, Proben, Rasten, Hilfe) und eine Spielerhilfe als Journal anlegen? Du kannst das später über den Knopf im Gegenstands-Verzeichnis nachholen.",
       "yes": "Importieren",
       "no": "Nicht jetzt",
       "gmOnly": "Nur der Spielleiter kann die Standardinhalte importieren.",
       "done": "Importiert: {items} Gegenstände/Zauber, {macros} Makros.",
       "tableDone": "Tabelle „Schlimme Dinge“ angelegt.",
-      "tableFailed": "Die Tabelle konnte nicht angelegt werden."
+      "tableFailed": "Die Tabelle konnte nicht angelegt werden.",
+      "helpDone": "Spielerhilfe (Journal) angelegt.",
+      "noHelp": "Die Spielerhilfe gibt es noch nicht. Bitte die Spielleitung, die Standardinhalte zu importieren."
     },
     "Macro": {
       "added": "„{name}“ liegt jetzt in Slot {slot} der Schnellleiste.",
@@ -543,6 +552,18 @@
       "opportunity": "{target} verlässt die Nahkampfreichweite von {attacker}. Gelegenheitsangriff?",
       "opportunityTitle": "Gelegenheitsangriff",
       "vergeltung": "{name} wurde von {attacker} getroffen. Vergeltungsfeuer (2W6 Feuerschaden) als Reaktion einsetzen?"
+    },
+    "Pick": {
+      "melee": "Nahkampf (1 m)",
+      "outOfReach": "{name} ist {dist} m entfernt – Reichweite: {reach}.",
+      "outOfHop": "{name} ist {dist} m von {prev} entfernt – Sprungweite: {hop} m.",
+      "pointOutOfReach": "Dieser Punkt ist {dist} m entfernt – Reichweite: {reach}."
+    },
+    "DerivedShort": {
+      "initiative": "INI",
+      "parade": "PA",
+      "tn": "TN",
+      "tf": "TF"
     }
   }
 }

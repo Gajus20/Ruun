@@ -16,6 +16,7 @@
     {{#if this.modifiers.length}}
     <span class="rc-roll-details">{{#each this.modifiers}}<span>{{this.display}} ({{this.label}})</span>{{/each}}</span>
     {{/if}}
+    {{#if this.stackNote}}<span class="rc-stack">{{this.stackNote}}</span>{{/if}}
   </div>
   {{/each}}
 

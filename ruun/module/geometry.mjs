@@ -77,24 +77,113 @@ export function tokensWithin(doc, reach, filter = () => true) {
   });
 }
 
-function pickCanvas({ kind, max = 1, prompt }) {
+/** Kleine Anzeige beim Zielwählen: Reichweitenring, Flächenvorschau, Sprungring und Entfernung am Mauszeiger. */
+function createPreview({ origin, reach, radius, hop, color, kind }) {
+  const make = cls => Object.assign(document.createElement("div"), { className: cls });
+  const layer = make("ruun-picker-layer");
+  const ring = origin && reach !== null ? make("ruun-pick-ring") : null;
+  const area = kind === "point" && radius ? make("ruun-pick-area") : null;
+  const hopRing = kind === "sequence" && hop ? make("ruun-pick-ring hop") : null;
+  const label = make("ruun-pick-label");
+  area?.style.setProperty("--pick-color", color);
+  layer.append(...[ring, area, hopRing, label].filter(Boolean));
+  document.body.append(layer);
+  const state = { client: null, point: null, selected: [], hovered: null, raf: 0 };
+
+  const rect = () => (canvas.app.canvas ?? canvas.app.view).getBoundingClientRect();
+  const toClient = p => {
+    const g = canvas.tokens.toGlobal(new PIXI.Point(p.x, p.y)), r = rect(), screen = canvas.app.renderer.screen;
+    return { x: r.left + g.x * r.width / screen.width, y: r.top + g.y * r.height / screen.height };
+  };
+  const pxPerMeter = () => (canvas.grid.size / (canvas.grid.distance || 1)) * canvas.stage.scale.x
+    * (rect().width / canvas.app.renderer.screen.width);
+  const place = (node, center, meters) => {
+    const c = toClient(center), d = 2 * meters * pxPerMeter();
+    Object.assign(node.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${d}px`, height: `${d}px` });
+  };
+
+  const tick = () => {
+    if (ring) place(ring, centerAt(origin), reach === "melee" ? meleeReach() : reach);
+    if (area) { area.hidden = !state.point; if (state.point) place(area, state.point, radius); }
+    if (hopRing) {
+      const last = state.selected.at(-1);
+      hopRing.hidden = !last;
+      if (last) place(hopRing, centerAt(last.token), hop);
+    }
+    const doc = state.hovered;
+    label.hidden = !(doc && state.client);
+    if (doc && state.client) {
+      const d = origin && doc.id !== origin.id ? edgeDistance(origin, doc) : null;
+      label.textContent = d === null ? doc.name : `${doc.name} · ${Math.round(d * 10) / 10} m`;
+      Object.assign(label.style, { left: `${state.client.x + 16}px`, top: `${state.client.y + 16}px` });
+    }
+    state.raf = requestAnimationFrame(tick);
+  };
+  tick();
+  return { state, destroy() { cancelAnimationFrame(state.raf); layer.remove(); } };
+}
+
+/**
+ * Zielwahl per Linksklick. kind: "single" (ein Token), "point" (Punkt für Flächen), "sequence" (Tokens in Reihenfolge, Enter bestätigt).
+ * actor/reach/hop: Reichweite wird schon beim Klick geprüft (reach: Meter, "melee" oder null), hop: Sprungweite zum vorherigen Ziel.
+ */
+function pickCanvas({ kind, max = 1, prompt, actor = null, reach = null, hop = null, radius = 0, color = "#78a6d8" }) {
   if (!sceneReady() || !canvas.tokens || !canvas.stage) {
     ui.notifications.warn(t("RUUN.Warn.canvasUnavailable"));
     return Promise.resolve(null);
   }
   clearTargetMarkers();
   ui.notifications.info(prompt);
+  const origin = actor ? tokenDocOf(actor) : null;
+  const preview = createPreview({ origin, reach, radius, hop, color, kind });
   return new Promise(resolve => {
-    const selected = [];
-    const view = canvas.app?.view ?? canvas.app?.canvas ?? canvas.app?.renderer?.view;
+    const selected = preview.state.selected;
+    const view = canvas.app?.canvas ?? canvas.app?.view ?? canvas.app?.renderer?.view;
+    const round = n => Math.round(n * 10) / 10;
+    const toCanvas = event => {
+      const rect = view.getBoundingClientRect();
+      const screen = canvas.app.renderer.screen;
+      return canvas.tokens.toLocal(new PIXI.Point(
+        (event.clientX - rect.left) * screen.width / rect.width,
+        (event.clientY - rect.top) * screen.height / rect.height
+      ));
+    };
+    const tokenAt = point => {
+      const size = canvas.grid.size;
+      return [...canvas.tokens.placeables].reverse().find(token => {
+        const doc = token.document;
+        return doc.actor && !doc.hidden && !doc.actor.statuses?.has("dead")
+          && point.x >= doc.x && point.x <= doc.x + doc.width * size
+          && point.y >= doc.y && point.y <= doc.y + doc.height * size;
+      });
+    };
+    const reachProblem = doc => {
+      if (!origin || reach === null || doc.id === origin.id) return null;
+      const d = edgeDistance(origin, doc);
+      if (d === null || (reach === "melee" ? inMelee(d) : d <= reach)) return null;
+      return t("RUUN.Pick.outOfReach", { name: doc.name, dist: round(d), reach: reach === "melee" ? t("RUUN.Pick.melee") : `${reach} m` });
+    };
+    const hopProblem = doc => {
+      if (hop === null || !selected.length) return null;
+      const prev = selected.at(-1).token;
+      const d = edgeDistance(prev, doc);
+      if (d === null || d <= hop + 0.5) return null;
+      return t("RUUN.Pick.outOfHop", { name: doc.name, prev: prev.name, dist: round(d), hop });
+    };
+    const redrawMarkers = () => {
+      clearTargetMarkers();
+      selected.forEach((entry, i) => entry.token.object && showTargetNumber(entry.token.object, i + 1));
+    };
     const pickToken = token => {
       const doc = token?.document;
       if (!doc?.actor || doc.hidden || doc.actor.statuses?.has("dead")) return;
+      const problem = (kind === "sequence" && selected.length) ? hopProblem(doc) : reachProblem(doc);
+      if (problem) return ui.notifications.warn(problem);
       const target = { token: doc, actor: doc.actor };
       if (kind === "single") return finish(target);
       if (selected.some(entry => entry.token.id === target.token.id) || selected.length >= max) return;
       selected.push(target);
-      showTargetNumber(token, selected.length);
+      redrawMarkers();
       ui.notifications.info(t("RUUN.Dialog.selectedTargetCount", {
         n: selected.length, name: target.token.name ?? target.actor.name, max
       }));
@@ -105,8 +194,10 @@ function pickCanvas({ kind, max = 1, prompt }) {
     const finish = value => {
       Hooks.off("clickLeftToken", onTokenClick);
       view?.removeEventListener("pointerdown", onPointerDown, true);
+      view?.removeEventListener("pointermove", onPointerMove, true);
       document.removeEventListener("keydown", onKeyDown, true);
       Hooks.off("canvasTearDown", onTearDown);
+      preview.destroy();
       if (kind === "sequence" && selected.length) {
         targetMarkerTimer = setTimeout(clearTargetMarkers, 30000);
       } else {
@@ -115,51 +206,55 @@ function pickCanvas({ kind, max = 1, prompt }) {
       resolve(value);
     };
     const onTearDown = () => finish(null);
+    const swallow = event => { event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation(); };
     const onKeyDown = event => {
       if (event.key === "Escape") {
-        event.preventDefault();
+        swallow(event);                       // verhindert, dass Foundry zusätzlich das Hauptmenü öffnet
         finish(null);
       } else if (kind === "sequence" && event.key === "Enter" && selected.length) {
-        event.preventDefault();
+        swallow(event);
         finish([...selected]);
+      } else if (kind === "sequence" && ["Backspace", "Delete"].includes(event.key) && selected.length) {
+        swallow(event);
+        selected.pop();
+        redrawMarkers();
       }
+    };
+    const onPointerMove = event => {
+      const point = toCanvas(event);
+      preview.state.client = { x: event.clientX, y: event.clientY };
+      preview.state.point = point;
+      preview.state.hovered = kind === "point" ? null : (tokenAt(point)?.document ?? null);
     };
     const onPointerDown = event => {
       if (event.button !== 0 || !view) return;
-      const rect = view.getBoundingClientRect();
-      const screen = canvas.app.renderer.screen;
-      const global = new PIXI.Point(
-        (event.clientX - rect.left) * screen.width / rect.width,
-        (event.clientY - rect.top) * screen.height / rect.height
-      );
-      const point = canvas.tokens.toLocal(global);
+      const point = toCanvas(event);
       if (kind === "point") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
+        swallow(event);
+        if (origin && reach !== null) {
+          const d = distanceToPoint(actor, point);
+          if (d !== null && !(reach === "melee" ? inMelee(d) : d <= reach)) {
+            return ui.notifications.warn(t("RUUN.Pick.pointOutOfReach", { dist: round(d), reach: reach === "melee" ? t("RUUN.Pick.melee") : `${reach} m` }));
+          }
+        }
         return finish({ x: point.x, y: point.y });
       }
-      const size = canvas.grid.size;
-      const placeable = [...canvas.tokens.placeables].reverse().find(token => {
-        const doc = token.document;
-        return doc.actor && !doc.hidden && !doc.actor.statuses?.has("dead")
-          && point.x >= doc.x && point.x <= doc.x + doc.width * size
-          && point.y >= doc.y && point.y <= doc.y + doc.height * size;
-      });
+      const placeable = tokenAt(point);
       if (!placeable) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
+      swallow(event);
       pickToken(placeable);
     };
     Hooks.on("clickLeftToken", onTokenClick);
     view?.addEventListener("pointerdown", onPointerDown, true);
+    view?.addEventListener("pointermove", onPointerMove, true);
     document.addEventListener("keydown", onKeyDown, true);
     Hooks.once("canvasTearDown", onTearDown);
   });
 }
 
-export const pickTarget = prompt => pickCanvas({ kind: "single", prompt });
-export const pickPoint = prompt => pickCanvas({ kind: "point", prompt });
-export const pickOrderedTargets = (max, prompt) => pickCanvas({ kind: "sequence", max, prompt });
+export const pickTarget = (prompt, opts = {}) => pickCanvas({ kind: "single", prompt, ...opts });
+export const pickPoint = (prompt, opts = {}) => pickCanvas({ kind: "point", prompt, ...opts });
+export const pickOrderedTargets = (max, prompt, opts = {}) => pickCanvas({ kind: "sequence", max, prompt, ...opts });
 
 /** Alle nicht verborgenen Tokens, deren Mittelpunkt innerhalb eines Kreisbereichs liegt. */
 export function tokensWithinPoint(point, radius, filter = () => true) {

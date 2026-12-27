@@ -278,6 +278,7 @@ export class RuunItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ctx.showDistance = ctx.showReach && s.reachRanged;
       if (ctx.showReach) ctx.spellReach += c.ranged ? ` · ${t("RUUN.Builder.rangedAt", { m: c.meters })}` : ` · ${t("RUUN.Range.touch")}`;
       ctx.showBuff = s.type === "buff";
+      ctx.buffMax = c.buffMax;
       ctx.needsApproval = c.traitCount > 0 && !s.approved;
     }
     return ctx;

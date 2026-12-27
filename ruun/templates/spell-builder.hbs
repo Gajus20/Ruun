@@ -16,7 +16,8 @@
       <select name="type">{{ruunOptions types "damage"}}</select>
       <div data-buff hidden class="row">
         <label>{{localize "RUUN.Builder.buffAttr"}} <select name="buffAttr">{{ruunOptions attrs "mu"}}</select></label>
-        <label>{{localize "RUUN.Builder.buffValue"}} <input type="number" name="buffValue" value="1" min="-2" max="2"></label>
+        <label>{{localize "RUUN.Builder.buffValue"}} <input type="number" name="buffValue" value="1" min="-1" max="1"></label>
+        <span class="hint" data-buff-limit></span>
       </div>
     </fieldset>
 

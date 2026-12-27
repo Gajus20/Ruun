@@ -2,12 +2,14 @@ import { RUUN } from "./config.mjs";
 import * as models from "./data.mjs";
 import RuunActor from "./actor.mjs";
 import RuunItem from "./item.mjs";
+import RuunTokenDocument from "./token.mjs";
 import { RuunActorSheet, RuunItemSheet } from "./sheets.mjs";
 import { registerChat } from "./chat.mjs";
 import { registerCombatHooks } from "./combat.mjs";
 import { registerReactionHooks } from "./reactions.mjs";
+import { registerBuffDisplay } from "./buff-display.mjs";
 import { registerMacroHooks, pinItem, runMacro } from "./macros.mjs";
-import { importDefaults, offerDefaults, registerDefaultsButton } from "./defaults.mjs";
+import { importDefaults, offerDefaults, registerDefaultsButton, openHelp } from "./defaults.mjs";
 
 Hooks.once("init", () => {
   console.log("Ruun | Initialisiere das Ruun Regelwerk (Version 7)");
@@ -15,6 +17,7 @@ Hooks.once("init", () => {
 
   CONFIG.Actor.documentClass = RuunActor;
   CONFIG.Item.documentClass = RuunItem;
+  CONFIG.Token.documentClass = RuunTokenDocument;
   CONFIG.Actor.dataModels = {
     character: models.CharacterData,
     npc: models.NpcData,
@@ -66,6 +69,10 @@ Hooks.once("init", () => {
     name: "RUUN.Settings.reactionOffers", hint: "RUUN.Settings.reactionOffersHint",
     scope: "world", config: true, type: Boolean, default: true
   });
+  game.settings.register("ruun", "buffLabels", {
+    name: "RUUN.Settings.buffLabels", hint: "RUUN.Settings.buffLabelsHint",
+    scope: "client", config: true, type: Boolean, default: true
+  });
   game.settings.register("ruun", "defaultsOffered", { scope: "world", config: false, type: Boolean, default: false });
   game.settings.register("ruun", "parrySpells", {
     name: "RUUN.Settings.parrySpells", hint: "RUUN.Settings.parrySpellsHint",
@@ -79,7 +86,7 @@ Hooks.once("init", () => {
     scope: "world", config: false, type: Array, default: []
   });
 
-  game.ruun = { importDefaults, runMacro, pinItem };
+  game.ruun = { importDefaults, runMacro, pinItem, openHelp };
 
   const esc = Handlebars.escapeExpression;
   Handlebars.registerHelper("ruunOptions", (list, selected, blank) => {
@@ -102,6 +109,7 @@ Hooks.once("ready", async () => {
   registerChat();
   registerCombatHooks();
   registerReactionHooks();
+  registerBuffDisplay();
   registerMacroHooks();
   registerDefaultsButton();
   await offerDefaults();

@@ -76,7 +76,7 @@ Getestet gegen die API-Dokumentation von Foundry v14 (verified 14.371).
 - **Übersprungzauber:** Nummern der angeklickten Ziele werden direkt auf der Karte angezeigt.
 
 ## Neu in Version 1.1.5
-- **Übersprungzauber:** Jedes Ziel erhält einen eigenen Treffer- und Schadenswurf. Nach jedem erfolgreichen Treffer steigt die Erschwernis für das nächste Ziel um +2; Nahkampf-Erschwernisse werden pro Ziel ermittelt.
+- **Übersprungzauber:** Jedes Ziel erhält einen eigenen Treffer- und Schadenswurf. Nach jedem erfolgreichen Treffer steigt die Erschwernis für das nächste Ziel um 1 (−1, −2, −3 …), nach einem Fehlschlag springt der Zauber trotzdem weiter; Nahkampf-Erschwernisse werden pro Ziel ermittelt.
 - **Flächenzauber:** Für jedes feindliche Ziel im Radius wird separat auf Treffen gewürfelt; der Schaden wird nur einmal gewürfelt und für alle Treffer verwendet.
 - **Chat-Karte:** Ziele sind nummeriert und Treffer, Fehlschläge und Paraden farblich hervorgehoben. Erschwernisse werden vom W20-Ergebnis abgezogen, Erleichterungen verringern es.
 
@@ -95,3 +95,22 @@ Getestet gegen die API-Dokumentation von Foundry v14 (verified 14.371).
 - **Verknüpfte Tokens:** Neue freundliche NSC und Bosse sind mit ihrem Akteur verknüpft (wie Charaktere). Eine Rast, Heilung oder Wertänderung im Reiter „Akteure“ kommt dann auch bei den Tokens auf der Karte an. Feindliche NSC bleiben unverknüpft, damit jedes Token eigene Lebenspunkte hat. Bereits angelegte Akteure ändern sich nicht: Im Token-Dialog (Reiter „Identität“) lässt sich „Akteurdaten verknüpfen“ je Akteur umschalten.
 - **Rast-Makros** (Kurze Rast, Lange Rast, Nachtruhe) wirken auf alle ausgewählten Tokens.
 - Hinweis: Öffnet man einen NSC über sein Token auf der Karte, bearbeitet man die Kopie dieses einen Tokens. Öffnet man ihn im Reiter „Akteure“, bearbeitet man die Vorlage.
+
+## Neu in Version 1.3.0
+- **Übersprung:** Die Erschwernis beträgt −1 je getroffenem Vorgänger (vorher −2). Erschwernis −N addiert N auf den W20-Wurf, Erleichterung +N zieht N ab, weil Ruun ein Roll-Under-System ist.
+- **Zielwahl:** Die Reichweite wird schon beim Klick geprüft, ein Ring zeigt sie an, am Mauszeiger steht die Entfernung. Flächenzauber zeigen den Radius vor dem Klick. Beim Übersprung wird auch der Sprungabstand (2 m) beim Klick geprüft, ein gelber Ring zeigt ihn, die Rücktaste nimmt das letzte Ziel zurück. Escape beendet nur noch die Zielwahl und öffnet nicht mehr zusätzlich das Foundry-Menü.
+- **Beharrlich** (Mensch, Angriff wiederholen) greift jetzt das ursprüngliche Ziel an, auch wenn kein Token als Ziel markiert ist.
+- **Temporäre Punkte (Drachenblut)** erscheinen in den Token-Balken für LP und MP. Verluste über den Balken mindern zuerst die temporären Punkte.
+- **Hinweis bei gestapelten Modifikatoren:** Wirken mehrere Erschwernisse oder Erleichterungen zusammen, zeigt die Chat-Karte die Summe.
+- **Ohne Spielleiter:** Läuft keine SL-Sitzung, erscheint eine Warnung, statt dass Schaden oder Paraden stillschweigend ausbleiben.
+- **Spielerhilfe:** Der Import der Standardinhalte legt zusätzlich das Journal „Ruun – Spielerhilfe“ (Zielwahl, Würfe, Parade, Reaktionen, Zauber, Makros, Rasten) und das Makro „Ruun: Hilfe“ an. Bestehende Welten holen das über den Knopf im Gegenstands-Verzeichnis nach.
+- Schadenszauber treffen Verbündete nicht automatisch (sie würfeln), Flächenzauber können sie nicht treffen.
+
+## Neu in Version 1.3.1
+- **Buffs über dem Token:** Aktive Buffs, Debuffs und das Drachenblut erscheinen als kleine Plaketten über jedem sichtbaren Token, zum Beispiel `PA +2 ②`, `KK −2 ①`, `Temp +11 ②` (Wert und Restrunden, grün = Buff, rot = Debuff, blau = temporäre Punkte). Bis zu vier Plaketten, weitere als „+n“. Fährt man mit der Maus über eine Plakette, steht der Zaubername dabei. Die Anzeige verschwindet, sobald der Effekt abläuft. Ein- und ausschaltbar in den Systemeinstellungen („Buffs über dem Token anzeigen“, gilt nur für den jeweiligen Spieler).
+
+## Neu in Version 1.4.0 (Regelwerk Version 7.1)
+- **Buff/Debuff-Stärke nach Element:** Wasser, Erde, Feuer und Luft ändern einen Wert um höchstens ±1, Eisen, Natur, Licht und Sturm um höchstens ±2. Baukasten und Zauberbogen begrenzen die Eingabe entsprechend, bereits vorhandene Zauber werden beim Laden angepasst. Die Obergrenze von insgesamt ±2 je Wert bleibt bestehen.
+- **Beispielzauber** „Steinhaut“ (Erde, Parade +1) und „Schwäche“ (Wasser, KK −1) wurden an die neue Regel angepasst.
+- Bestätigt und unverändert übernommen: Fernkampf im eigenen Nahkampf −4 und in einen fremden Nahkampf −2 gelten für TN, TF und ZG. Der Übersprung macht nach einem Fehlschlag mit dem nächsten Ziel weiter, −1 auf Treffen je nächstem Ziel nur nach einem Treffer. Die frühere Regel „Trefferwert wird halbiert“ ist entfallen und war nie eingebaut.
+- Das Journal „Ruun – Spielerhilfe“ wird beim Import nicht überschrieben. In bestehenden Welten das Journal löschen und den Import erneut starten, um die neue Fassung zu erhalten.

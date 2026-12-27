@@ -91,7 +91,8 @@
         {{#if showBuff}}
         <label>{{localize "RUUN.Builder.buffAttr"}}
           <select name="system.buffAttr">{{ruunOptions buffAttrOptions system.buffAttr}}</select></label>
-        <label>{{localize "RUUN.Builder.buffValue"}} <input type="number" name="system.buffValue" value="{{system.buffValue}}" min="-2" max="2"></label>
+        <label>{{localize "RUUN.Builder.buffValue"}} <input type="number" name="system.buffValue" value="{{system.buffValue}}" min="-{{buffMax}}" max="{{buffMax}}"></label>
+        <span class="hint">{{localize "RUUN.Builder.buffLimit" max=buffMax}}</span>
         {{/if}}
       </div>
       <p class="info-line">{{spellEffect}} · {{spellReach}}</p>

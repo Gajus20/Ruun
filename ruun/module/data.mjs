@@ -46,7 +46,8 @@ export function computeSpell(sp) {
     cost: el.cost + typeCost + rangeCost + traitCost,
     elementCost: el.cost, typeCost, rangeCost, traitCost,
     traitCount: active.length, strong: el.strong,
-    meters, radius, targets, units, dice, flat, extraDice, extraFlat, ranged, distanceUnits: du
+    meters, radius, targets, units, dice, flat, extraDice, extraFlat, ranged, distanceUnits: du,
+    buffMax: el.strong ? 2 : 1
   };
 }
 
@@ -186,6 +187,9 @@ export class SpellData extends ItemBase {
   }
   prepareDerivedData() {
     this.calc = computeSpell(this);
+    // Buff/Debuff: Wasser, Erde, Feuer, Luft höchstens ±1, Eisen, Natur, Licht, Sturm höchstens ±2
+    const max = this.calc.buffMax;
+    this.buffValue = Math.max(-max, Math.min(max, this.buffValue));
   }
 }
 

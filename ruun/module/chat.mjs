@@ -42,14 +42,14 @@ export async function rollD20(actor, threshold, { critRange = 1, pain = true, mo
   const success = natural === 1 || total <= threshold;
   const crit = success && natural <= critRange;
   const sources = [...modifiers];
-  if (p) sources.push({ label: t("RUUN.Card.pain"), value: -p });
+  if (p) sources.push({ label: t("RUUN.Card.pain"), value: -p, kind: "pain" });
   return { roll, natural, pain: p, modifier, modifiers: sources, total, threshold, success, crit };
 }
 
 export const cardRoll = (r, label) => ({
   label, natural: r.natural, pain: r.pain, modifier: r.modifier ?? 0,
   adjusted: r.total, modifiers: (r.modifiers ?? []).filter(m => m.value).map(m => ({
-    label: m.label, value: m.value,
+    label: m.label, value: m.value, kind: m.kind,
     display: `${m.value > 0 ? "+" : "−"}${Math.abs(m.value)} ${t(m.value > 0 ? "RUUN.Card.ease" : "RUUN.Card.difficulty")}`
   })),
   total: r.total, threshold: r.threshold, success: r.success, crit: r.crit
@@ -98,6 +98,15 @@ function decorate(card) {
   for (const r of c.rolls ?? []) {
     r.resultLabel = r.crit ? t("RUUN.Card.crit") : r.success ? t("RUUN.Card.success") : t("RUUN.Card.fail");
     r.cls = r.crit ? "crit" : r.success ? "ok" : "fail";
+    // Mehrere Kampfmodifikatoren (z. B. eigener Nahkampf und Halbling) wirken zusammen: das ausdrücklich zeigen
+    const stacked = (r.modifiers ?? []).filter(m => m.kind !== "pain" && m.value);
+    if (stacked.length > 1) {
+      const sign = n => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
+      r.stackNote = t("RUUN.Card.stacked", {
+        parts: stacked.map(m => `${sign(m.value)} ${m.label}`).join(", "),
+        total: sign(stacked.reduce((n, m) => n + m.value, 0))
+      });
+    }
   }
   if (c.effect) c.effect.pending = c.effect.type === "damage" && (c.effect.total === null || c.effect.total === undefined);
   const labels = { hit: "RUUN.Card.hit", miss: "RUUN.Card.miss", auto: "RUUN.Card.auto", skipped: "RUUN.Card.skipped" };
@@ -225,6 +234,11 @@ const enqueue = fn => (queue = queue.then(fn).catch(err => console.error("Ruun |
 
 export async function requestGM(payload) {
   if (game.user.isActiveGM) return runGM(payload);
+  if (!game.users.activeGM) {
+    // Ohne anwesenden Spielleiter kann niemand Schaden anwenden oder Paraden eintragen
+    ui.notifications.warn(t("RUUN.Warn.noGM"));
+    return;
+  }
   game.socket.emit(SOCKET, payload);
 }
 

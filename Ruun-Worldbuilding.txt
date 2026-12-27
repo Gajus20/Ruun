@@ -4,7 +4,7 @@
 
 - Ein relativ kleiner Kontinent mit fünf Städten und vielen kleinen Dörfern.
 - Er ist überwiegend flach mit einem riesigen Berg und ein paar kleineren
-  Bergketten. Es gibt einige große Wälder und noch mehr kleine Waldstücke,
+  Bergketten. Es gibt einige große Wälder und noch mehr kleine Waldstücke;
   diese sind immer wieder von fruchtbarem Grasland unterbrochen und hier und
   da gibt es Moore.
 - Im Landesinneren herrscht ein gemäßigtes Klima; umso näher man dem Meer
@@ -57,14 +57,14 @@ DIE UR-STADT IM DETAIL
   Ur-Stadt und von ganz Ruun.
 - Sie ist in zwei Teile geteilt, weil der Azul durch sie fließt.
 - Auf jeder Seite liegen jeweils vier Bezirke: Auf der einen Seite der Wasser-,
-  Erde-, Feuer- und Luft-Bezirk und auf der anderen Seite der Eisen-, Natur-,
+  Erde-, Feuer- und Luft-Bezirk und auf der anderen Seite der Stahl-, Natur-,
   Licht- und Sturm-Bezirk. Jeder Bezirk besitzt ein Tor, das in die Stadt
   hinein- und herausführt.
 - Sie stellt den Großteil des regulären Militärs und auch die meisten
   Arkanisten.
 
 
-DIE GILDEN
+DIE GILDEN & BÜNDNISSE
 --------------------------------------------------------------------------------
 - Jeder Bezirk wird von einer gleichnamigen Gilde geleitet. Alle Gilden
   zusammen stellen den Stadtrat, welcher die Ur-Stadt im Gesamten verwaltet.
@@ -73,6 +73,64 @@ DIE GILDEN
 - Die Gilden verwalten ihre Arkanisten selbst, arbeiten jedoch oft zusammen.
 - Ränkelspiele sind dennoch an der Tagesordnung.
 - Jede Gilde hat einen Gildenmeister oder eine Gildenmeisterin und einen Vize.
+
+Die beiden Bündnisse & die neutralen Gilden:
+1. Der Hochofen-Pakt
+   - Mitglieder: Erde, Feuer, Stahl
+   - Fokus: Industriell-militärische Ausrichtung, Tiefenförderung im Dungeon,
+     schwere Ausrüstung und belastbare Zauberwürfel.
+   - Innere Dynamik: Stahl liefert Baupläne und Legierungen, Feuer die
+     Durchschlagskraft und Schmelzleistung, Erde sichert Stollen, Mauern und
+     Versorgungswege. Konflikte entstehen meist durch Überhitzung,
+     Einsturzgefahr oder Streit um die ertragreichsten Adern.
+
+2. Der Gezeiten-Bund
+   - Mitglieder: Wasser, Luft, Sturm
+   - Fokus: Mobilität, Aufklärung, Handel, Informationskontrolle und das
+     Ausnutzen instabiler Dungeon-Abschnitte.
+   - Innere Dynamik: Wasser hält Routen und Versorgung offen (mit enger
+     Anbindung an den Azul und Sjor), Luft stellt Späher und Kuriere, Sturm
+     erzwingt Durchbrüche. Konflikte entstehen, wenn Sturm eskalieren will,
+     während Wasser und Luft lieber verhandeln oder abwarten.
+
+3. Neutrale Gilden
+   - Mitglieder: Licht, Natur
+   - Rolle im Stadtrat: Kein festes Bündnis, sondern das Zünglein an der Waage.
+     Sie verhandeln situativ mit beiden Seiten und knüpfen ihre Unterstützung
+     an Protokolle, Grenzen oder Zugeständnisse bei den Dungeon-Regeln.
+
+Die acht Gilden im Überblick:
+- Erde (Hochofen-Pakt):
+  Traditionell, beharrlich, auf Beständigkeit bedacht. Pocht auf alte Verträge
+  und sichere Stellungen; wirkt mitunter unbeweglich.
+
+- Feuer (Hochofen-Pakt):
+  Leidenschaftlich, risikofreudig, kompromisslos im Durchbruch. Sorgt für
+  spektakuläre Erfolge – und ebenso spektakuläre Zwischenfälle.
+
+- Stahl (Hochofen-Pakt):
+  Nüchtern, diszipliniert, technisch fokussiert. Denkt in Belastungsgrenzen,
+  Legierungen und Zauberwürfeln.
+
+- Wasser (Gezeiten-Bund):
+  Pragmatisch, anpassungsfähig, stark in Handel und Logistik. Agiert im Rat
+  oft als Vermittlerin oder stille Strippenzieherin.
+
+- Luft (Gezeiten-Bund):
+  Beweglich, neugierig, informationshungrig. Viele Kundschafter, Kuriere und
+  Taktiker, die Konflikte lieber umgehen, bis der Moment stimmt.
+
+- Sturm (Gezeiten-Bund):
+  Unberechenbar, ehrgeizig, auf schnelle Machtverschiebungen aus. Sucht
+  gezielt instabile Adern und hohe Risiken.
+
+- Licht (Neutral):
+  Repräsentativ, formbewusst, auf Protokoll, Recht und Prestige ausgerichtet.
+  Nutzt Allianzen geschickt zur Steigerung des eigenen Einflusses.
+
+- Natur (Neutral):
+  Ganzheitlich, geduldig, misstrauisch gegenüber rücksichtsloser Ausbeutung.
+  Pflegt enge Kontakte Richtung Vidre und Völre.
 
 Die Gildenregeln:
 1. Das Töten untereinander in den Gilden ist verboten.
@@ -126,7 +184,8 @@ MAGIE
 
 DER DUNGEON
 --------------------------------------------------------------------------------
-- Der Dungeon ist ein magisches Bauwerk, dessen Ursprung oder Sinn unbekanntist.
+- Der Dungeon ist ein magisches Bauwerk, dessen Ursprung oder Sinn unbekannt
+  ist.
 - Er hat acht Eingänge und keiner davon ist in seinem Inneren gleich.
 - Magische Bestien und andere Gefahren sind dort der Regelfall.
 
